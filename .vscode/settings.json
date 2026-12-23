@@ -1,0 +1,27 @@
+{
+  "editor.rulers": [100],
+  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[instructions]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[skill]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[chatagent]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  // Generate commit messages that follow the Conventional Commits format
+  // documented in the git-workflow instructions.
+  "github.copilot.chat.commitMessageGeneration.instructions": [
+    {
+      "file": ".github/instructions/git-workflow.instructions.md"
+    }
+  ],
+  "git.inputValidation": true,
+  "git.inputValidationSubjectLength": null,
+  "git.inputValidationLength": 72,
+  "prettier.configPath": "",
+  "editor.formatOnSave": true
+}
