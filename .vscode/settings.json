@@ -3,6 +3,12 @@
   "[markdown]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  "[java]": {
+    "editor.defaultFormatter": "redhat.java",
+    "editor.tabSize": 4
+  },
+  "java.format.settings.url": "${workspaceFolder}/config/formatter/eclipse-java.xml",
+  "java.format.settings.profile": "Archi Layout",
   "[instructions]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },

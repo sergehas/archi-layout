@@ -1,0 +1,12 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Archi Layout ELK
+Bundle-SymbolicName: org.archilayout.elk
+Bundle-Version: 0.1.0.qualifier
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.archilayout.core,
+ org.eclipse.elk.graph,
+ org.eclipse.elk.core,
+ org.eclipse.elk.alg.layered
+Export-Package: org.archilayout.elk
+

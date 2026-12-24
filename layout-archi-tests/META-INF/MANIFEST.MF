@@ -1,0 +1,12 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Archi Layout Integration Tests
+Bundle-SymbolicName: org.archilayout.archi.tests
+Bundle-Version: 0.1.0.qualifier
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.archilayout.archi,
+ org.archilayout.core,
+ org.archilayout.elk,
+ com.archimatetool.model
+Import-Package: org.junit.jupiter.api
+
