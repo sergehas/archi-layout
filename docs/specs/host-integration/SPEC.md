@@ -78,10 +78,12 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   objects or their represented subtrees become layout edges. It rejects proposed overlaps with
   stationary objects.
 - A nested selection is supported only for siblings directly inside a top-level Archi `GroupFigure`
-  with a rectangle border type, no outline, label, or image, and positive explicit dimensions.
-  Require the live figure and content pane to match the model bounds with no insets. Keep all
-  selected and stationary child rectangles inside that area; never resize the parent. Reject other
-  nested selections and whole-diagram layouts containing nested objects.
+  with a rectangle border type, no label or image, and positive explicit dimensions. Require the
+  live figure and content pane to match the model bounds with no insets. For solid, dashed, or
+  dotted outlines of width 1–3, reserve an inset of line width plus one on all sides; a
+  host-resolved default style is allowed when it resolves to a supported style. Keep all selected
+  and stationary child rectangles inside that area; never resize the parent. Reject other nested
+  selections and whole-diagram layouts containing nested objects.
 - An explicitly selected container may move with its descendants when all dimensions are positive
   after measurement, every child rectangle fits its parent, and no descendant is locked.
   Automatically sized dimensions remain `-1` and their measurements must stay unchanged through

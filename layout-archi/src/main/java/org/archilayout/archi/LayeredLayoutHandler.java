@@ -221,12 +221,11 @@ public final class LayeredLayoutHandler extends AbstractHandler {
 
     private Rectangle safeArea(GraphicalViewer viewer, IDiagramModelObject object) {
         // Null means the current geometry is unproven, not that inspection failed.
-        // Archi 5.12.1 GroupFigure paints its full bounds in rectangle mode when
-        // the outline is disabled. Empty text and no image leave that area clear.
+        // Archi 5.12.1 GroupFigure paints rectangle outlines at its bounds.
+        // Keep children away from the widest supported outline and antialiasing.
         Object part = viewer.getEditPartRegistry().get(object);
         if (!(object instanceof IDiagramModelGroup group)
                 || group.getBorderType() != IDiagramModelGroup.BORDER_RECTANGLE
-                || group.getLineStyle() != IDiagramModelObject.LINE_STYLE_NONE
                 || group.getBounds() == null || group.getBounds().getWidth() <= 0
                 || group.getBounds().getHeight() <= 0
                 || (long) group.getBounds().getX()
@@ -244,9 +243,20 @@ public final class LayeredLayoutHandler extends AbstractHandler {
         int width = group.getBounds().getWidth();
         int height = group.getBounds().getHeight();
         Rectangle area = new Rectangle(0, 0, width, height);
-        if (figure.getDiagramModelObject() != group || !figure.isVisible()
-                || figure.getLineStyle() != IDiagramModelObject.LINE_STYLE_NONE
-                || figure.hasIconImage() || !(figure.getTextControl() instanceof TextFlow text)
+        if (figure.getDiagramModelObject() != group || !figure.isVisible()) {
+            return null;
+        }
+        int declaredStyle = group.getLineStyle();
+        int style = figure.getLineStyle();
+        int lineWidth = group.getLineWidth();
+        if ((declaredStyle != IDiagramModelObject.LINE_STYLE_DEFAULT && declaredStyle != style)
+                || (style != IDiagramModelObject.LINE_STYLE_NONE
+                        && (style < IDiagramModelObject.LINE_STYLE_SOLID
+                                || style > IDiagramModelObject.LINE_STYLE_DOTTED || lineWidth < 1
+                                || lineWidth > 3))) {
+            return null;
+        }
+        if (figure.hasIconImage() || !(figure.getTextControl() instanceof TextFlow text)
                 || !text.getText().isEmpty() || figure.getBounds().x != group.getBounds().getX()
                 || figure.getBounds().y != group.getBounds().getY()
                 || figure.getBounds().width != width || figure.getBounds().height != height
@@ -255,7 +265,10 @@ public final class LayeredLayoutHandler extends AbstractHandler {
                 || !area.equals(figure.getContentPane().getClientArea())) {
             return null;
         }
-        return area;
+        int inset = style == IDiagramModelObject.LINE_STYLE_NONE ? 0 : lineWidth + 1;
+        return width > 2 * inset && height > 2 * inset
+                ? new Rectangle(inset, inset, width - 2 * inset, height - 2 * inset)
+                : null;
     }
 
     private static final class SettingsDialog extends TitleAreaDialog {

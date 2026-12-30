@@ -22,6 +22,7 @@ import org.eclipse.core.commands.ExecutionEvent;
 import org.eclipse.core.expressions.EvaluationContext;
 import org.eclipse.draw2d.Figure;
 import org.eclipse.draw2d.LineBorder;
+import org.eclipse.draw2d.SWTGraphics;
 import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.draw2d.text.TextFlow;
 import org.eclipse.emf.common.notify.Notification;
@@ -33,6 +34,9 @@ import org.eclipse.gef.commands.CommandStack;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.GC;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
@@ -328,35 +332,38 @@ class LayeredLayoutHandlerTest {
 
     @Test
     void rejectsUnprovenContainerGeometryWithoutChanges() throws Exception {
-        List<Consumer<NestedFixture>> invalid = List.of(
-                f -> f.group().setBorderType(IDiagramModelGroup.BORDER_TABBED),
-                f -> f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID),
-                f -> f.group().setBounds(null), f -> f.group().getBounds().setWidth(-1),
-                f -> f.group().getBounds().setHeight(-1),
-                f -> f.group().getBounds().setX(Integer.MAX_VALUE),
-                f -> f.group().getBounds().setY(Integer.MAX_VALUE), f -> f.group().setName("label"),
-                f -> f.group().setImagePath("image"), f -> registry.remove(f.group()),
-                f -> registry.put(f.group(),
-                        proxy(GraphicalEditPart.class, (method, args) -> null)),
-                f -> registry.put(f.group(),
-                        proxy(GraphicalEditPart.class,
-                                (method, args) -> "isActive".equals(method) ? true : null)),
-                f -> registry.put(f.group(), groupPart(null)),
-                f -> registry.put(f.group(), groupPart(new Figure())),
-                f -> f.figure().setDiagramModelObject(factory.createDiagramModelGroup()),
-                f -> f.figure().setVisible(false), f -> {
+        List<Consumer<NestedFixture>> invalid = List
+                .of(f -> f.group().setBorderType(IDiagramModelGroup.BORDER_TABBED), f -> {
                     f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID);
+                    f.group().setLineWidth(4);
                     f.figure().refreshVisuals();
-                    f.figure().getLineStyle();
-                    f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
-                }, f -> ((TextFlow) f.figure().getTextControl()).setText("visible label"),
-                f -> f.figure().setBounds(new Rectangle(21, 20, 500, 300)),
-                f -> f.figure().setBounds(new Rectangle(20, 21, 500, 300)),
-                f -> f.figure().setBounds(new Rectangle(20, 20, 499, 300)),
-                f -> f.figure().setBounds(new Rectangle(20, 20, 500, 299)),
-                f -> f.figure().setBorder(new LineBorder(1)),
-                f -> f.figure().getContentPane().setBounds(new Rectangle(0, 0, 499, 300)),
-                f -> f.figure().getContentPane().setBorder(new LineBorder(1)));
+                }, f -> f.group().setBounds(null), f -> f.group().getBounds().setWidth(-1),
+                        f -> f.group().getBounds().setHeight(-1),
+                        f -> f.group().getBounds().setX(Integer.MAX_VALUE),
+                        f -> f.group().getBounds().setY(Integer.MAX_VALUE),
+                        f -> f.group().setName("label"), f -> f.group().setImagePath("image"),
+                        f -> registry.remove(f.group()),
+                        f -> registry.put(f.group(),
+                                proxy(GraphicalEditPart.class, (method, args) -> null)),
+                        f -> registry.put(f.group(),
+                                proxy(GraphicalEditPart.class,
+                                        (method, args) -> "isActive".equals(method) ? true : null)),
+                        f -> registry.put(f.group(), groupPart(null)),
+                        f -> registry.put(f.group(), groupPart(new Figure())),
+                        f -> f.figure().setDiagramModelObject(factory.createDiagramModelGroup()),
+                        f -> f.figure().setVisible(false), f -> {
+                            f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID);
+                            f.figure().refreshVisuals();
+                            f.figure().getLineStyle();
+                            f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
+                        }, f -> ((TextFlow) f.figure().getTextControl()).setText("visible label"),
+                        f -> f.figure().setBounds(new Rectangle(21, 20, 500, 300)),
+                        f -> f.figure().setBounds(new Rectangle(20, 21, 500, 300)),
+                        f -> f.figure().setBounds(new Rectangle(20, 20, 499, 300)),
+                        f -> f.figure().setBounds(new Rectangle(20, 20, 500, 299)),
+                        f -> f.figure().setBorder(new LineBorder(1)),
+                        f -> f.figure().getContentPane().setBounds(new Rectangle(0, 0, 499, 300)),
+                        f -> f.figure().getContentPane().setBorder(new LineBorder(1)));
         for (Consumer<NestedFixture> change : invalid) {
             var fixture = nestedFixture();
             change.accept(fixture);
@@ -375,34 +382,151 @@ class LayeredLayoutHandlerTest {
     }
 
     @Test
+    void keepsNestedSiblingsInsideTheInsetOfAnOutlinedGroup() throws Exception {
+        var fixture = nestedFixture();
+        fixture.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID);
+        fixture.group().setLineWidth(3);
+        fixture.figure().refreshVisuals();
+
+        handler().execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        for (var child : List.of(fixture.first(), fixture.second())) {
+            assertTrue(child.getBounds().getX() >= 4);
+            assertTrue(child.getBounds().getY() >= 4);
+            assertTrue(child.getBounds().getX() + 80 <= 496);
+            assertTrue(child.getBounds().getY() + 40 <= 296);
+        }
+        fixture.group().setLineWidth(5);
+        assertFalse(stack.canUndo());
+        fixture.group().setLineWidth(3);
+        stack.undo();
+        assertEquals(300, fixture.second().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void rejectsNestedLayoutThatWouldCrossTheOutlineInset() throws Exception {
+        var fixture = nestedFixture();
+        fixture.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID);
+        fixture.group().setLineWidth(3);
+        fixture.figure().refreshVisuals();
+        fixture.first().getBounds().setX(3);
+        selection = new StructuredSelection(fixture.second());
+
+        handler().execute(event(editor));
+
+        assertEquals(1, errors.size());
+        assertTrue(errors.get(0).contains("safe container area"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(3, fixture.first().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void acceptsAGroupWithAHostResolvedDefaultLineStyle() throws Exception {
+        var fixture = nestedFixture();
+        fixture.group().setLineStyle(IDiagramModelObject.LINE_STYLE_DEFAULT);
+        fixture.figure().refreshVisuals();
+
+        handler().execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        assertEquals(IDiagramModelObject.LINE_STYLE_DEFAULT, fixture.group().getLineStyle());
+        stack.undo();
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void groupOutlinesDoNotPaintInsideTheReservedInset() {
+        var group = factory.createDiagramModelGroup();
+        group.setBounds(10, 10, 100, 80);
+        group.setBorderType(IDiagramModelGroup.BORDER_RECTANGLE);
+        group.setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
+        var figure = new GroupFigure(group);
+        figure.setBounds(new Rectangle(10, 10, 100, 80));
+        figure.validate();
+        ImageData noOutline = paintGroup(figure);
+        for (int style : List.of(IDiagramModelObject.LINE_STYLE_SOLID,
+                IDiagramModelObject.LINE_STYLE_DASHED, IDiagramModelObject.LINE_STYLE_DOTTED)) {
+            for (int width = 1; width <= 3; width++) {
+                group.setLineStyle(style);
+                group.setLineWidth(width);
+                figure.refreshVisuals();
+                ImageData outlined = paintGroup(figure);
+                int inset = width + 1;
+                boolean outlineVisible = false;
+                for (int x = 10; x < 110; x++) {
+                    for (int y = 10; y < 90; y++) {
+                        outlineVisible |= noOutline.getPixel(x, y) != outlined.getPixel(x, y);
+                    }
+                }
+                assertTrue(outlineVisible, "style=" + style + ", width=" + width);
+                for (int x = 10 + inset; x < 110 - inset; x++) {
+                    for (int y = 10 + inset; y < 90 - inset; y++) {
+                        assertEquals(noOutline.getPixel(x, y), outlined.getPixel(x, y),
+                                "style=" + style + ", width=" + width + ", x=" + x + ", y=" + y);
+                    }
+                }
+            }
+        }
+        figure.dispose();
+    }
+
+    private ImageData paintGroup(GroupFigure figure) {
+        Image image = new Image(display, 120, 100);
+        GC gc = new GC(image);
+        SWTGraphics graphics = new SWTGraphics(gc);
+        try {
+            gc.setBackground(display.getSystemColor(SWT.COLOR_WHITE));
+            gc.fillRectangle(0, 0, 120, 100);
+            figure.paint(graphics);
+            return image.getImageData();
+        } finally {
+            graphics.dispose();
+            gc.dispose();
+            image.dispose();
+        }
+    }
+
+    @Test
     void arrangesVerifiedNestedSiblingsWithEveryAlgorithmAndDirection() throws Exception {
         var fixture = nestedFixture();
         factory.createDiagramModelConnection().connect(fixture.first(), fixture.second());
-        for (Algorithm algorithm : Algorithm.values()) {
-            for (Direction direction : Direction.values()) {
-                var dialogs = new LayeredLayoutHandler.Dialogs() {
-                    @Override
-                    public Settings configure(Shell parent) {
-                        return new Settings(algorithm, direction, 40);
-                    }
+        fixture.group().setLineWidth(3);
+        for (int style : List.of(IDiagramModelObject.LINE_STYLE_NONE,
+                IDiagramModelObject.LINE_STYLE_SOLID)) {
+            fixture.group().setLineStyle(style);
+            fixture.figure().refreshVisuals();
+            int inset = style == IDiagramModelObject.LINE_STYLE_NONE ? 0 : 4;
+            for (Algorithm algorithm : Algorithm.values()) {
+                for (Direction direction : Direction.values()) {
+                    var dialogs = new LayeredLayoutHandler.Dialogs() {
+                        @Override
+                        public Settings configure(Shell parent) {
+                            return new Settings(algorithm, direction, 40);
+                        }
 
-                    @Override
-                    public void showError(Shell parent, String message) {
-                        errors.add(message);
+                        @Override
+                        public void showError(Shell parent, String message) {
+                            errors.add(message);
+                        }
+                    };
+                    new LayeredLayoutHandler(dialogs).execute(event(editor));
+                    assertTrue(errors.isEmpty(), algorithm + " " + direction + ": " + errors);
+                    assertTrue(stack.canUndo());
+                    for (var child : List.of(fixture.first(), fixture.second())) {
+                        assertTrue(child.getBounds().getX() >= inset);
+                        assertTrue(child.getBounds().getY() >= inset);
+                        assertTrue(child.getBounds().getX() + 80 <= 500 - inset);
+                        assertTrue(child.getBounds().getY() + 40 <= 300 - inset);
                     }
-                };
-                new LayeredLayoutHandler(dialogs).execute(event(editor));
-                assertTrue(errors.isEmpty(), algorithm + " " + direction + ": " + errors);
-                assertTrue(stack.canUndo());
-                for (var child : List.of(fixture.first(), fixture.second())) {
-                    assertTrue(child.getBounds().getX() >= 0);
-                    assertTrue(child.getBounds().getY() >= 0);
-                    assertTrue(child.getBounds().getX() + 80 <= 500);
-                    assertTrue(child.getBounds().getY() + 40 <= 300);
+                    stack.undo();
+                    assertEquals(300, fixture.second().getBounds().getX());
+                    assertEquals(200, fixture.second().getBounds().getY());
                 }
-                stack.undo();
-                assertEquals(300, fixture.second().getBounds().getX());
-                assertEquals(200, fixture.second().getBounds().getY());
             }
         }
         fixture.figure().dispose();
