@@ -2,7 +2,7 @@
 Status: In Progress
 Owner: project contributors
 Last updated: 2026-12-30
-Related ADRs: 0001, 0002, 0003
+Related ADRs: 0001, 0002, 0004, 0004
 ---
 
 # Feature: Host-neutral layout and Archi diagram integration
@@ -12,9 +12,9 @@ Related ADRs: 0001, 0002, 0003
 ## 1. Summary
 
 Allow an Archi user to arrange visual instances in the active diagram through a host-independent
-layout service and apply the result as one undoable operation. The first layered slice is limited to
-flat diagrams and selections, with explicit rejection of unsupported geometry. Full nesting and
-routing support remains outside that slice and requires verification.
+layout service and apply the result as one undoable operation. The current slice supports flat
+diagrams and a narrowly verified nested selection; it rejects other nested geometry. Full nesting
+and routing support remains outside that slice and requires verification.
 
 ## 2. Goals and Non-goals
 
@@ -53,6 +53,14 @@ An Archi user can apply a validated diagram layout without changing semantic mod
 - As a diagram author, I want nested objects handled correctly.
   - Given nested visual instances, When layout succeeds, Then containment is preserved and any
     needed container resizing is part of the same undoable operation.
+  - Given an automatically sized container, When its children move, Then each automatic dimension
+    stays `-1` even if its displayed size grows or shrinks.
+  - Given a container with an explicit dimension, When layout succeeds, Then that dimension never
+    becomes smaller.
+  - Given selected siblings in a supported rectangular group, When their layout fits its verified
+    content area, Then their parent bounds stay unchanged.
+  - Given nested geometry that cannot be verified or would need resizing, When layout is requested,
+    Then it is rejected without changing the diagram.
 
 ## 5. Business Rules
 
@@ -62,9 +70,27 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   endpoints are rejected.
 - Existing connection bendpoints are preserved by default. Optional routing is specified and
   verified for every layout by the nesting and routing feature.
-- The initial layered slice rejects selected-boundary edges, bent or locked connections, nested
-  objects, and proposed overlaps with stationary objects. It never switches the diagram-wide router.
-- A nonempty selection containing any unsupported item is rejected, not replaced by the diagram.
+- The current slice preserves connections, endpoints, stored bendpoints, and the diagram-wide
+  router, including boundary and connection-to-connection links. Only connections between two
+  selected objects are represented as layout edges. It rejects proposed overlaps with stationary
+  objects.
+- A nested selection is supported only for siblings directly inside a top-level Archi `GroupFigure`
+  with a rectangle border type, no outline, label, or image, and positive explicit dimensions.
+  Require the live figure and content pane to match the model bounds with no insets. Keep all
+  selected and stationary child rectangles inside that area; never resize the parent. Reject other
+  nested selections and whole-diagram layouts containing nested objects.
+- For future nested layout, preserve `-1` width and height independently. Allow Archi to grow or
+  shrink automatic dimensions as child bounds change. When arranging a parent group, reserve at
+  least the container's previous measured size for each automatic dimension. Explicit dimensions may
+  expand when required but must never shrink.
+- Determine safe child placement from the actual container content pane and figure geometry; do not
+  assume a common label region for all shapes. Reject geometry when the required safe area cannot be
+  established reliably.
+- Selected connections are ignored when eligible visual instances are also selected. A nonempty
+  selection without visual instances is rejected, not replaced by the diagram. Unsafe, locked, or
+  foreign visual instances and other unsupported selections are rejected.
+- One dialog selects layered, tree, grid, single-center star, or clusters, a direction, and finite
+  positive spacing. It does not offer a routing control.
 
 ## 6. Domain and Module Impact
 
@@ -84,8 +110,8 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   changes.
 - Verified against Archi 5.12.1 source: `IDiagramModelEditor` exposes the model and GEF viewer;
   `SetConstraintObjectCommand` sets object bounds; the editor exposes its GEF `CommandStack`. Archi
-  stores child bounds relative to their container. The initial slice rejects nesting instead of
-  translating those coordinates.
+  stores child bounds relative to their container. The supported nested selection retains those
+  coordinates and does not resize its parent.
 
 ## 8. Test Strategy
 
@@ -107,8 +133,9 @@ An Archi user can apply a validated diagram layout without changing semantic mod
 
 ## 10. Open Questions
 
-- 🔴 **Q-01** — How should nested coordinates, resizing, and connection geometry be represented in a
-  future full-featured layout? Define and test the policy against an installed Archi host.
+- 🔴 **Q-01** — How can a safe child-placement area be obtained for each container figure, including
+  its shape and label after resizing? Establish a supported geometry policy and test it against an
+  installed Archi host before expanding nested-layout support.
   - Status: **Open**
 - 🔴 **Q-02** — How should boundary connections and stationary obstacles be routed in a future
   layout? The initial slice rejects unsafe cases; define the expanded behavior before enabling it.

@@ -2,45 +2,51 @@
 Status: In Progress
 Owner: project contributors
 Last updated: 2026-12-30
-Related ADRs: 0001, 0002, 0003
+Related ADRs: 0001, 0002, 0004, 0004
 ---
 
-# Feature: Initial Archi layered layout
+# Feature: Initial Archi diagram layouts
 
 ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007EC6?style=for-the-badge)
 
 ## 1. Summary
 
-Arrange flat visual instances in the active Archi diagram with ELK Layered and one undoable command.
-This first slice rejects geometry it cannot safely preserve.
+Arrange visual instances in the active Archi diagram with one undoable command. A single dialog
+offers ELK Layered, tree, grid, single-center star, and clusters. This slice supports flat objects
+and a narrowly verified nested selection; it rejects geometry it cannot safely preserve.
 
 ## 2. Goals and Non-goals
 
 ### Goals
 
-- Offer the action in the diagram context menu and a four-direction configuration dialog.
+- Offer the action in the diagram context menu with algorithm, direction, and spacing choices.
 - Preserve semantic elements, unrelated instances, and the diagram's connection router.
 - Detect invalid selections, unsupported geometry, and stale snapshots.
 
 ### Non-goals
 
-- Nesting, container resizing, bendpoint routing, or routing across the selection boundary.
+- General nesting, container resizing, bendpoint routing, or routing across the selection boundary.
 - Changing the diagram-wide router or distributing an installed plugin.
 
 ## 3. Epic
 
-A diagram author can apply a reversible layered layout to a supported flat diagram.
+A diagram author can apply a reversible layout to supported visual instances.
 
 ## 4. User Stories and Acceptance Criteria
 
-- As an author, I want a direction choice.
-  - Given a supported diagram, When I choose any of the four directions, Then connected objects are
-    arranged in that direction.
+- As an author, I want layout configuration.
+  - Given a supported diagram, When I choose any available algorithm, a direction, and finite
+    positive spacing, Then the chosen algorithm arranges the visual instances using those options.
+  - Given invalid spacing, When I confirm the dialog, Then an error is shown and no layout occurs.
   - Given I cancel the dialog, When it closes, Then the diagram is unchanged.
 - As an author, I want a selection respected.
   - Given an empty selection, When layout succeeds, Then it applies to the diagram's objects.
-  - Given a nonempty selection, When it contains a non-object or an unsupported object, Then layout
-    reports an error and does not fall back to the whole diagram.
+  - Given selected objects and connections, When layout succeeds, Then it arranges the selected
+    objects and ignores the selected connections.
+  - Given a nonempty selection without visual instances, When layout is requested, Then an error is
+    shown and the whole diagram is not laid out.
+  - Given a nonempty selection containing an unsafe visual instance or another unsupported item,
+    When layout is requested, Then an error is shown and no layout is applied.
   - Given a supported selection, When layout succeeds, Then unselected bounds and semantic elements
     are unchanged.
 - As an author, I want changes to be reversible.
@@ -51,33 +57,38 @@ A diagram author can apply a reversible layered layout to a supported flat diagr
   - Given a host failure during application, When rollback succeeds, Then original bounds are
     restored; if rollback itself fails, the error identifies that failure.
 - As an author, I want unsupported cases to be explicit.
-  - Given nesting, a locked object or connection, a bent connection, a boundary connection, an
-    unsafe coordinate extent, or a proposed overlap, When layout is requested, Then it is rejected.
+  - Given unsupported nesting, a locked object, an unsafe coordinate extent, or a proposed overlap,
+    When layout is requested, Then it is rejected.
+  - Given a boundary, bent, locked, or connection-to-connection link, When layout succeeds, Then its
+    endpoints and stored bendpoints stay unchanged.
 
 ## 5. Business Rules
 
 - Nodes represent visual instance IDs, not semantic element IDs.
 - Bounds use the host's measured figure size for automatically sized objects; stored size remains
   unchanged.
-- Connections between selected objects supply ELK edges; connections crossing the selection are
-  rejected. Stored bendpoints and the diagram-wide router are not changed.
-- Only top-level objects are supported. Results must be finite, have integer-safe extents, and not
-  overlap selected or stationary objects after rounding.
+- Connections between selected objects supply graph edges; connections crossing the selection are
+  preserved without being included in the graph. Stored bendpoints and the diagram-wide router are
+  not changed.
+- Support top-level objects and the verified fixed-size rectangular group selection specified in the
+  host integration feature. Results must be finite, have integer-safe extents, and not overlap
+  selected or stationary objects after rounding.
 
 ## 6. Domain and Module Impact
 
-- Core types: use the existing graph, node, edge, position, and direction contracts.
-- ELK changes: use the existing `ElkLayout` layered implementation.
+- Core types: use the existing graph contracts, `GridLayout`, and `StarLayout`.
+- ELK changes: use the existing `ElkLayout` and `TreeLayout` implementations.
 - Archi adapter changes: map visual instances and execute an atomic bounds command.
 - OSGi or packaging changes: contribute a command, handler, and context-menu entry in
   `org.archilayout.archi`; distribution verification is separate.
-- A future algorithm chooser can select a graph-to-positions function and options before reusing the
-  host mapping and command application. Grid is not exposed by this layered-only dialog.
+- The chooser supplies the selected graph computation to the same host mapping and command
+  application. No routing control is exposed.
 
 ## 7. Archi Integration Impact
 
 - Editor or selection behavior: obtain the active `IDiagramModelEditor` and GEF selection.
-- Diagram mapping and coordinates: use top-level bounds and figure measurements for automatic sizes.
+- Diagram mapping and coordinates: use parent-relative bounds and figure measurements for automatic
+  sizes; require a verified content area for supported nested selections.
 - Undo/redo behavior: submit one command to the editor's GEF command stack.
 - Error handling: reject stale or unsupported input before writing; roll back failing applications.
 
@@ -106,6 +117,6 @@ A diagram author can apply a reversible layered layout to a supported flat diagr
 
 ## 10. Open Questions
 
-- 🟡 **Q-01** — How will future nesting and routing support preserve boundary edges and unrelated
-  connections? Define that policy in the nesting and routing feature.
+- 🟡 **Q-01** — How will general nesting and optional routing preserve boundary edges and unrelated
+  connections? Define and verify that policy in the nesting and routing feature.
   - Status: **Open**

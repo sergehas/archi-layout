@@ -88,8 +88,8 @@ dependency inference may be incomplete. The required-checks job fails if any of 
 are skipped. To block merges, configure branch protection to require that job. CodeQL requires
 GitHub code scanning to be available and enabled.
 
-The workflow has not yet been verified on GitHub Actions. The integration tests are not an
-installed-Archi end-to-end test.
+The initial host-slice run passed on Windows and Linux but failed on macOS during SWT test setup.
+The integration tests are not an installed-Archi end-to-end test.
 
 ## Releases
 
@@ -109,9 +109,11 @@ blocks the workflow token, configure `RELEASE_TOKEN` with the required bypass pe
 ## Current status
 
 The repository contains host-independent grid, star and cluster layouts, ELK layered and spanning
-forest tree layouts, and an in-progress Archi integration. An initial layered diagram action
-supports a limited flat-diagram subset and applies bounds through Archi's undo stack; it does not
-yet cover the requested nesting, routing, and other layout modes. It is not ready for general use.
+forest tree layouts, and an in-progress Archi integration. An initial diagram action offers all five
+modes for flat diagrams and selected siblings in a narrow class of rectangular groups, applying
+bounds through Archi's undo stack. General nesting, container resizing, and optional route
+recomputation are not supported yet. It preserves existing bendpoints by default and is not ready
+for general use.
 
 An installable distribution and installed-Archi end-to-end tests are not yet available. See the
 [feature roadmap](docs/specs/README.md) for progress and outstanding work.

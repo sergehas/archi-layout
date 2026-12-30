@@ -1,13 +1,13 @@
 ---
-Status: Draft
+Status: Blocked
 Owner: project contributors
 Last updated: 2026-12-30
-Related ADRs: 0001, 0002, 0003
+Related ADRs: 0001, 0002, 0004
 ---
 
 # Feature: Nested containers and connection routing
 
-![Status: Draft](https://img.shields.io/badge/status-Draft-6C757D?style=for-the-badge)
+![Status: Blocked](https://img.shields.io/badge/status-Blocked-DC3545?style=for-the-badge)
 
 ## 1. Summary
 
@@ -58,7 +58,57 @@ A diagram author can safely arrange nested content and optionally recompute its 
 - Connections between selected and unselected objects require an explicit boundary policy; do not
   move an unselected endpoint.
 - Diagram router choice and handling of connection-to-connection endpoints must be resolved before
-  this spec becomes Ready.
+  optional route recomputation is implemented.
+
+### Host feasibility observations
+
+- Archi's `DiagramModelUtils` adds ancestor bounds to convert a child to diagram coordinates and
+  provides the inverse conversion. Its bendpoint helpers support object-to-object connections, not
+  connection-to-connection endpoints.
+- `AbstractContainerFigure` computes automatic container dimensions from the child extents plus
+  padding and the figure's own minimum. Verify actual figure insets and labels before specifying
+  explicit resize calculations.
+- `SetConstraintObjectCommand` rejects negative child-local coordinates. Its simple bounds
+  constructor does not adjust descendants automatically; explicitly compute each intended change and
+  include it in the same compound operation.
+- In bendpoint-router mode, the host helper can create relative bendpoints from absolute points
+  after endpoint positions are known. Manhattan mode ignores stored bendpoints, so this alone does
+  not establish a safe all-layout routing policy.
+- In Manhattan mode, Archi installs one native router on the diagram's connection layer. A possible
+  policy is to delegate recomputation to that router without changing stored bendpoints or the
+  diagram-wide router; verify actual rerouting and undo behavior in the installed host first.
+- A standalone Draw2D prototype produced orthogonal points between two rectangles, but produced a
+  degenerate path for a self-loop using coincident default anchors. It does not establish a safe
+  routing implementation; self-loops and actual Archi anchors need separate verification.
+
+### Candidate nested-layout policy
+
+The following policy needs implementation tests and installed-host verification before it is
+accepted:
+
+- With an empty selection, arrange each sibling group from the innermost container outward.
+- With a nonempty selection, arrange selected siblings within their existing parent. If both an
+  ancestor and its descendant are selected, move the ancestor with its subtree instead of applying a
+  second independent move to the descendant.
+- Expand explicitly sized containing objects only when required, without moving them as part of the
+  resize. Preserve automatic dimensions (`-1`); Archi may grow or shrink them as content changes.
+  Reject a required resize when the container is locked or its new geometry is invalid.
+- For a sibling group, use connections between the group's represented subtrees for layout. Keep all
+  connections and unselected instance bounds unchanged, except for necessary container resizing.
+
+### Candidate routing policy
+
+The following policy needs a geometry prototype and installed-host verification before it is
+accepted:
+
+- With routing disabled, preserve stored bendpoints and the diagram-wide router exactly.
+- In bendpoint-router mode, compute orthogonal routes for connections affected by the operation and
+  convert the route points to host-relative bendpoints using the planned endpoint positions. Do not
+  modify unaffected connections.
+- In Manhattan-router mode, retain the native router and its stored bendpoints; verify that the host
+  recomputes visible routes when endpoints move.
+- Reject unsupported connection-to-connection routing before applying any changes rather than
+  silently leaving an affected route unchanged. Preserve such connections when routing is disabled.
 
 ## 6. Domain and Module Impact
 
@@ -86,6 +136,10 @@ A diagram author can safely arrange nested content and optionally recompute its 
 
 ## 9. Risks
 
+- 🔴 **R-03** — Safe child placement after resizing container shapes and labels is not established
+  from the inspected host APIs; define and verify a conservative policy before enabling general
+  nesting and container resizing.
+  - Status: **Open**
 - 🔴 **R-01** — Archi's Manhattan router ignores stored bendpoints and the router setting is
   diagram-wide; define and test a policy that does not silently alter unrelated connections.
   - Status: **Open**
