@@ -341,8 +341,10 @@ class LayeredLayoutHandlerTest {
                         f -> f.group().getBounds().setHeight(-1),
                         f -> f.group().getBounds().setX(Integer.MAX_VALUE),
                         f -> f.group().getBounds().setY(Integer.MAX_VALUE),
-                        f -> f.group().setName("label"), f -> f.group().setImagePath("image"),
-                        f -> registry.remove(f.group()),
+                        f -> f.group().setName("label"), f -> {
+                            f.group().setName("label");
+                            f.figure().refreshVisuals();
+                        }, f -> f.group().setImagePath("image"), f -> registry.remove(f.group()),
                         f -> registry.put(f.group(),
                                 proxy(GraphicalEditPart.class, (method, args) -> null)),
                         f -> registry.put(f.group(),
