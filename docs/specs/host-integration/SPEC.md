@@ -123,6 +123,10 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   `SetConstraintObjectCommand` sets object bounds; the editor exposes its GEF `CommandStack`. Archi
   stores child bounds relative to their container. The supported nested selection retains those
   coordinates and does not resize its parent.
+- Eclipse requires the integration bundle to be a singleton for its extension declarations to be
+  registered. An OSGi test checks the command, handler, and diagram-menu declarations and creates
+  the registered handler. A separate isolated Windows host startup recorded the staged bundles, but
+  did not exercise the menu or layout.
 
 ## 8. Test Strategy
 

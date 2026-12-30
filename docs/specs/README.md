@@ -52,7 +52,7 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
 ## Verification evidence
 
 - `pwsh -NoProfile -File scripts\verify-archi.ps1` passed locally with JDK 21 after putting the
-  directory containing both Node.js and npm first on `PATH`: 38 pure-layout and 86 host OSGi tests
+  directory containing both Node.js and npm first on `PATH`: 38 pure-layout and 87 host OSGi tests
   passed, along with the 90% branch and method coverage checks per Java source file.
 - The all-mode configuration dialog was tested in the host OSGi runtime, not an installed Archi
   application.
@@ -69,7 +69,11 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
   nested-bounds and bendpoint helpers, and an `.archiplugin` installer. Runtime dependency closure
   and installed-host behavior remain unverified.
 - The official portable Windows host archive was downloaded locally and its SHA-256 matched the
-  release metadata. The host has not been launched or used to install the plugin.
+  release metadata. With bundles manually staged in isolated dropins, the host started and recorded
+  the three project bundles. An initial run reported ignored extensions because the integration
+  bundle was not a singleton; the manifest was corrected and an OSGi registry test now verifies the
+  command, handler, and menu declarations. The fixed host startup did not repeat that warning. The
+  menu and layout were not exercised in the host, and no archive was installed.
 - An isolated OSGi resolver resolved the project bundles against the Windows host bundles plus five
   missing dependencies; removing any one of the five caused resolution to fail. This was not an
   installed-host or runtime-behavior test.

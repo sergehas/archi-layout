@@ -1,7 +1,7 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Archi Layout Integration
-Bundle-SymbolicName: org.archilayout.archi
+Bundle-SymbolicName: org.archilayout.archi;singleton:=true
 Bundle-Version: 0.1.0.qualifier
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Require-Bundle: org.archilayout.core,

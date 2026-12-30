@@ -94,6 +94,9 @@ An Archi user can install the layout plugin and use it without manually assembli
 - This resolver probe did not start the plugin or test installation. It does not prove runtime
   behavior, complete packaging requirements, license compatibility, or resolution on the other
   platforms. Verify those before packaging.
+- A separate Windows probe started the portable host with those bundles manually staged in isolated
+  dropins. The host recorded the project bundles, but the menu and layout were not exercised; no
+  archive was installed. This does not establish an installable distribution.
 
 ## 8. Test Strategy
 
