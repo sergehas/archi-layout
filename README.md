@@ -45,6 +45,9 @@ Archi bundles contain nested JAR classpath entries that Maven 3.10's stricter re
 script checks JaCoCo branch and method coverage at 90% per Java source file and fails if coverage
 data or a source-file report is missing.
 
+The SWT dialog tests require a graphical display. On headless Linux, provide Xvfb and run
+`xvfb-run -a pwsh -NoProfile -File scripts/verify-archi.ps1`.
+
 To format all Java modules with the shared Eclipse profile, first run verification to create the
 local Archi p2 repository, then run:
 
@@ -105,9 +108,10 @@ blocks the workflow token, configure `RELEASE_TOKEN` with the required bypass pe
 
 ## Current status
 
-The repository currently contains a small core graph API, an ELK layered-layout adapter, and an
-Archi model adapter. The tests exercise all four directions and run Archi model and ELK bundles
-together in an OSGi test runtime.
+The repository contains host-independent grid, star and cluster layouts, ELK layered and spanning
+forest tree layouts, and an in-progress Archi integration. An initial layered diagram action
+supports a limited flat-diagram subset and applies bounds through Archi's undo stack; it does not
+yet cover the requested nesting, routing, and other layout modes. It is not ready for general use.
 
-The diagram menu, selection handling, undoable application, tree layout and installable distribution
-are not implemented yet. The OSGi test runtime is not an installed Archi application.
+An installable distribution and installed-Archi end-to-end tests are not yet available. See the
+[feature roadmap](docs/specs/README.md) for progress and outstanding work.

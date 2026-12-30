@@ -1,11 +1,13 @@
 package org.archilayout.archi.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
 import org.archilayout.archi.ArchiGraphAdapter;
+import org.archilayout.archi.LayeredDiagramLayout;
 import org.archilayout.core.Direction;
 import org.archilayout.core.Edge;
 import org.archilayout.core.Graph;
@@ -19,6 +21,19 @@ import com.archimatetool.model.IArchimateFactory;
  * Exercises the adapter against the release-matched Archi model bundles.
  */
 class ArchiGraphAdapterTest {
+    @Test
+    void rejectsNonemptySelectionThatIsNotAVisualInstance() {
+        var diagram = IArchimateFactory.eINSTANCE.createArchimateDiagramModel();
+        var object = IArchimateFactory.eINSTANCE.createDiagramModelArchimateObject();
+        object.setId("object");
+        object.setBounds(0, 0, 80, 40);
+        diagram.getChildren().add(object);
+
+        assertThrows(IllegalArgumentException.class, () -> new LayeredDiagramLayout()
+                .createCommand(diagram, List.of("not an object"), Direction.LEFT_TO_RIGHT));
+        assertEquals(0, object.getBounds().getX());
+    }
+
     /**
      * The layout identifier belongs to the visual instance, not its semantic
      * element.
