@@ -59,6 +59,20 @@ line-length limit, and Prettier does not format Mermaid diagrams. Spotless downl
 Prettier version from npm when necessary. For automatic discovery, the Node.js executable must be
 next to the npm executable found on `PATH`.
 
+On Windows, if `mvn spotless:apply` reports that it cannot find Node.js even though `node --version`
+works, an earlier `npm.cmd` on `PATH` may be in a different directory. Put the directory containing
+both `node.exe` and `npm.cmd` first on `PATH` in the same PowerShell session before running Maven:
+
+```powershell
+$nodeDir = Split-Path (Get-Command node.exe).Source
+Test-Path (Join-Path $nodeDir "npm.cmd")
+$env:PATH = "$nodeDir;$env:PATH"
+mvn spotless:apply
+```
+
+The `Test-Path` command must return `True`. If it does not, use the directory of a Node.js
+installation that contains both executables.
+
 The Archi-specific modules are enabled through the `archi` Maven profile; the verification script
 provides its local p2 repository. The default Maven reactor only covers the core and ELK modules.
 
