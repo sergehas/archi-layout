@@ -91,6 +91,21 @@ GitHub code scanning to be available and enabled.
 The initial host-slice run passed on Windows and Linux but failed on macOS during SWT test setup.
 The integration tests are not an installed-Archi end-to-end test.
 
+## Installation
+
+An installable archive is not available yet. Packaging and dependency review are tracked in the
+[distribution specification](docs/specs/distribution/SPEC.md).
+
+Once a reviewed `.archiplugin` archive is available, the intended Archi 5.12.1 installation path is:
+
+1. In Archi, select **Help > Manage Plug-ins...**.
+2. Select **Install...** and choose the archive.
+3. Restart Archi when prompted.
+4. Open a diagram and look for **Diagram Layout** in its context menu.
+
+These steps are based on the Archi 5.12.1 source and have not yet been verified with this plugin in
+an installed host. Upgrade, removal, and the handling of shared dependencies also remain unverified.
+
 ## Releases
 
 Run the Release workflow on `main` and select a patch, minor, or major increment. The Apache Maven
@@ -110,10 +125,10 @@ blocks the workflow token, configure `RELEASE_TOKEN` with the required bypass pe
 
 The repository contains host-independent grid, star and cluster layouts, ELK layered and spanning
 forest tree layouts, and an in-progress Archi integration. An initial diagram action offers all five
-modes for flat diagrams and selected siblings in a narrow class of rectangular groups, applying
-bounds through Archi's undo stack. General nesting, container resizing, and optional route
-recomputation are not supported yet. It preserves existing bendpoints by default and is not ready
-for general use.
+modes for flat diagrams, selected siblings in a narrow class of rectangular groups, and explicitly
+selected containers with bounded, unlocked subtrees. It applies bounds through Archi's undo stack.
+General nesting, container resizing, and optional route recomputation are not supported yet. It
+preserves existing bendpoints by default and is not ready for general use.
 
 An installable distribution and installed-Archi end-to-end tests are not yet available. See the
 [feature roadmap](docs/specs/README.md) for progress and outstanding work.

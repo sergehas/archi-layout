@@ -78,6 +78,8 @@ An Archi user can install the layout plugin and use it without manually assembli
   explicitly.
 - Archi's dropins installer requires the root `archi-plugin` entry and copies archive entries into
   its installation dropins directory. Verify upgrade and removal for the actual archive contents.
+- The [installation notes](../../../README.md#installation) describe the source-verified menu path,
+  but they are not evidence of an installed-host test.
 
 ## 8. Test Strategy
 
