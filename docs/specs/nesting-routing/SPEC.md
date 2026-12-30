@@ -55,6 +55,10 @@ A diagram author can safely arrange nested content and optionally recompute its 
 - Use visual-instance IDs and preserve all semantic relationships and connection endpoints.
 - A selected container moves its unselected descendants as part of the container, without
   independently rearranging them.
+- The current explicit-selection slice permits this only when all subtree dimensions are positive
+  and explicit, every child rectangle fits its parent, and no descendant is locked. It maps
+  connections between selected subtrees to their selected roots. It does not arrange those children
+  or resize containers.
 - Connections between selected and unselected objects require an explicit boundary policy; do not
   move an unselected endpoint.
 - Diagram router choice and handling of connection-to-connection endpoints must be resolved before
@@ -80,6 +84,9 @@ A diagram author can safely arrange nested content and optionally recompute its 
 - A standalone Draw2D prototype produced orthogonal points between two rectangles, but produced a
   degenerate path for a self-loop using coincident default anchors. It does not establish a safe
   routing implementation; self-loops and actual Archi anchors need separate verification.
+- Draw2D's graph `ShortestPathRouter` routed a prototype around a rectangular obstacle, but returned
+  diagonal segments. It does not by itself satisfy the candidate orthogonal routing policy, and
+  self-loops, parallel edges, boundary endpoints, and host anchor conversion remain unverified.
 
 ### Candidate nested-layout policy
 

@@ -40,7 +40,8 @@ routing. The private model is ignored; the two approved demo files are tracked.
 General nested layout is blocked on a supported way to determine safe child placement for each
 container shape and its labels. Selected siblings in a fixed-size, unlabeled, unoutlined rectangular
 group have limited support without container resizing. Existing connections are preserved without
-recomputing routes.
+recomputing routes. Explicitly selected containers can also move with their bounded, unlocked
+subtrees; their descendants are not independently arranged.
 
 Distribution is blocked pending a qualified review of the project license and the actual ELK/Xbase
 dependency combination. The available evidence identifies a compatibility question, not a proven
@@ -50,11 +51,12 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
 ## Verification evidence
 
 - `pwsh -NoProfile -File scripts\verify-archi.ps1` passed locally with JDK 21 after putting the
-  directory containing both Node.js and npm first on `PATH`: 28 pure-layout and 72 host OSGi tests
+  directory containing both Node.js and npm first on `PATH`: 28 pure-layout and 77 host OSGi tests
   passed, along with the 90% branch and method coverage checks per Java source file.
 - The all-mode configuration dialog was tested in the host OSGi runtime, not an installed Archi
   application.
-- The host tests include connection preservation and limited nested-selection support.
+- The host tests include connection preservation, limited nested sibling selection, and movement of
+  explicitly selected bounded containers with their descendants.
 - The flat layered host slice includes an approved demo model rejection test; these OSGi tests are
   not installed-host tests.
 - CI for the initial host slice passed on Windows and Linux but failed on macOS with an SWT

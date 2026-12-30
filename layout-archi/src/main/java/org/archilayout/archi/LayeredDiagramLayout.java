@@ -18,6 +18,7 @@ import org.archilayout.core.Position;
 import org.archilayout.elk.ElkLayout;
 import org.eclipse.draw2d.geometry.Dimension;
 import org.eclipse.draw2d.geometry.Rectangle;
+import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.gef.commands.Command;
 import org.eclipse.gef.commands.CompoundCommand;
@@ -34,8 +35,9 @@ import com.archimatetool.model.ILockable;
 /**
  * Builds an undoable layout for diagram instances.
  *
- * Nested selections require a host-verified content area. Connections and
- * stored bendpoints are preserved without recomputing routes.
+ * Nested sibling selections require a host-verified content area. Explicitly
+ * selected containers can move with bounded subtrees. Connections and stored
+ * bendpoints are preserved without recomputing routes.
  */
 public final class LayeredDiagramLayout {
     private final Function<IDiagramModelObject, Dimension> measure;
@@ -121,7 +123,9 @@ public final class LayeredDiagramLayout {
             throw new IllegalArgumentException("The diagram is locked");
         }
         IDiagramModel snapshot = EcoreUtil.copy(diagram);
-        List<?> requested = selection.isEmpty() ? List.copyOf(diagram.getChildren()) : selection;
+        List<?> requested = selection.isEmpty()
+                ? List.copyOf(diagram.getChildren())
+                : outermostSelection(selection);
         if (requested.isEmpty()) {
             throw new IllegalArgumentException("The diagram has no objects to lay out");
         }
@@ -147,6 +151,7 @@ public final class LayeredDiagramLayout {
         Set<IDiagramModelObject> seen = new HashSet<>();
         Set<String> ids = new HashSet<>();
         List<Node> nodes = new ArrayList<>();
+        Map<IDiagramModelObject, IDiagramModelObject> represented = new LinkedHashMap<>();
         int minX = Integer.MAX_VALUE;
         int minY = Integer.MAX_VALUE;
         for (Object item : requested) {
@@ -158,11 +163,6 @@ public final class LayeredDiagramLayout {
             if (object instanceof ILockable locked && locked.isLocked()) {
                 throw new IllegalArgumentException("Locked objects cannot be laid out");
             }
-            if (object instanceof IDiagramModelContainer container
-                    && !container.getChildren().isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Nested objects are not supported by this layout");
-            }
             IBounds bounds = object.getBounds();
             if (bounds == null) {
                 throw new IllegalArgumentException("Object has no bounds: " + object.getId());
@@ -171,6 +171,12 @@ public final class LayeredDiagramLayout {
                     || bounds.getHeight() < -1) {
                 throw new IllegalArgumentException("Object has invalid bounds: " + object.getId());
             }
+            if (selection.isEmpty() && object instanceof IDiagramModelContainer container
+                    && !container.getChildren().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Whole-diagram layout of nested objects is not supported");
+            }
+            collectSubtree(object, object, represented);
             Dimension size = measure.apply(object);
             if (size == null) {
                 throw new IllegalArgumentException("Cannot measure object: " + object.getId());
@@ -187,13 +193,16 @@ public final class LayeredDiagramLayout {
 
         List<Edge> edges = new ArrayList<>();
         Set<IDiagramModelConnection> connections = new LinkedHashSet<>();
-        for (IDiagramModelObject object : objects) {
+        for (IDiagramModelObject object : represented.keySet()) {
             connections.addAll(object.getSourceConnections());
             connections.addAll(object.getTargetConnections());
         }
         for (IDiagramModelConnection connection : connections) {
-            if (seen.contains(connection.getSource()) && seen.contains(connection.getTarget())) {
-                edges.add(new Edge(connection.getSource().getId(), connection.getTarget().getId()));
+            IDiagramModelObject source = represented.get(connection.getSource());
+            IDiagramModelObject target = represented.get(connection.getTarget());
+            if (source != null && target != null && (source != target
+                    || (connection.getSource() == source && connection.getTarget() == target))) {
+                edges.add(new Edge(source.getId(), target.getId()));
             }
         }
 
@@ -394,6 +403,55 @@ public final class LayeredDiagramLayout {
                 }
             }
         };
+    }
+
+    private static List<IDiagramModelObject> outermostSelection(List<?> selection) {
+        Set<IDiagramModelObject> selected = new HashSet<>();
+        for (Object item : selection) {
+            if (!(item instanceof IDiagramModelObject object) || !selected.add(object)) {
+                throw new IllegalArgumentException("Select distinct diagram objects");
+            }
+        }
+        List<IDiagramModelObject> result = new ArrayList<>();
+        for (Object item : selection) {
+            IDiagramModelObject object = (IDiagramModelObject) item;
+            EObject ancestor = object.eContainer();
+            while (ancestor instanceof IDiagramModelObject && !selected.contains(ancestor)) {
+                ancestor = ancestor.eContainer();
+            }
+            if (!selected.contains(ancestor)) {
+                result.add(object);
+            }
+        }
+        return result;
+    }
+
+    private static void collectSubtree(IDiagramModelObject object, IDiagramModelObject root,
+            Map<IDiagramModelObject, IDiagramModelObject> represented) {
+        represented.put(object, root);
+        if (!(object instanceof IDiagramModelContainer container)
+                || container.getChildren().isEmpty()) {
+            return;
+        }
+        IBounds parent = object.getBounds();
+        if (parent == null || parent.getWidth() <= 0 || parent.getHeight() <= 0) {
+            throw new IllegalArgumentException(
+                    "Selected containers with children require explicit dimensions");
+        }
+        for (IDiagramModelObject child : container.getChildren()) {
+            IBounds bounds = child.getBounds();
+            if (child instanceof ILockable locked && locked.isLocked()) {
+                throw new IllegalArgumentException("Locked descendants cannot be moved");
+            }
+            if (bounds == null || bounds.getX() < 0 || bounds.getY() < 0 || bounds.getWidth() <= 0
+                    || bounds.getHeight() <= 0
+                    || (long) bounds.getX() + bounds.getWidth() > parent.getWidth()
+                    || (long) bounds.getY() + bounds.getHeight() > parent.getHeight()) {
+                throw new IllegalArgumentException(
+                        "Selected container has a child outside its explicit bounds");
+            }
+            collectSubtree(child, root, represented);
+        }
     }
 
     private record LayoutRectangle(int x, int y, int width, int height) {

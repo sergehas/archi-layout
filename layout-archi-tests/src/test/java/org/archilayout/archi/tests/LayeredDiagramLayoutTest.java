@@ -185,6 +185,125 @@ class LayeredDiagramLayoutTest {
     }
 
     @Test
+    void movesSelectedContainerOnceAndRepresentsDescendantConnections() {
+        var diagram = factory.createArchimateDiagramModel();
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(300, 40, 200, 150);
+        var child = object("child", 15, 15);
+        parent.getChildren().add(child);
+        var other = object("other", 30, 40);
+        diagram.getChildren().addAll(List.of(parent, other));
+        var connection = factory.createDiagramModelConnection();
+        connection.connect(child, other);
+        var bendpoint = factory.createDiagramModelBendpoint();
+        bendpoint.setStartX(12);
+        connection.getBendpoints().add(bendpoint);
+        var layout = new LayeredDiagramLayout(
+                item -> new Dimension(item.getBounds().getWidth(), item.getBounds().getHeight()),
+                (graph, direction) -> {
+                    assertEquals(List.of(new Edge("parent", "other")), graph.edges());
+                    return Map.of("parent", new Position(150, 0), "other", new Position(0, 0));
+                });
+        var command = layout.createCommand(diagram, List.of(child, other, parent),
+                Direction.LEFT_TO_RIGHT);
+        var stack = new CommandStack();
+
+        stack.execute(command);
+        assertEquals(180, parent.getBounds().getX());
+        assertEquals(15, child.getBounds().getX());
+        assertSame(parent, child.eContainer());
+        assertSame(child, connection.getSource());
+        assertSame(other, connection.getTarget());
+        assertEquals(12, bendpoint.getStartX());
+        stack.undo();
+        assertEquals(300, parent.getBounds().getX());
+        assertEquals(15, child.getBounds().getX());
+        stack.redo();
+        assertEquals(180, parent.getBounds().getX());
+        assertEquals(15, child.getBounds().getX());
+        assertEquals(12, bendpoint.getStartX());
+    }
+
+    @Test
+    void rejectsSelectedContainerWhenChildExtendsBeyondIt() {
+        var diagram = factory.createArchimateDiagramModel();
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(30, 40, 100, 100);
+        parent.getChildren().add(object("child", 30, 5));
+        diagram.getChildren().add(parent);
+
+        assertThrows(IllegalArgumentException.class, () -> new LayeredDiagramLayout()
+                .createCommand(diagram, List.of(parent), Direction.LEFT_TO_RIGHT));
+        assertEquals(30, parent.getBounds().getX());
+        assertEquals(30, parent.getChildren().get(0).getBounds().getX());
+    }
+
+    @Test
+    void includesOnlyConnectionsBetweenSelectedSubtrees() {
+        var diagram = factory.createArchimateDiagramModel();
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(30, 40, 250, 200);
+        var nested = factory.createDiagramModelGroup();
+        nested.setId("nested");
+        nested.setBounds(10, 10, 200, 150);
+        var first = object("first", 10, 10);
+        var second = object("second", 100, 10);
+        nested.getChildren().addAll(List.of(first, second));
+        parent.getChildren().add(nested);
+        var other = object("other", 500, 40);
+        diagram.getChildren().addAll(List.of(parent, other));
+        factory.createDiagramModelConnection().connect(first, second);
+        factory.createDiagramModelConnection().connect(first, other);
+        factory.createDiagramModelConnection().connect(other, other);
+        var layout = new LayeredDiagramLayout(
+                item -> new Dimension(item.getBounds().getWidth(), item.getBounds().getHeight()),
+                (graph, direction) -> {
+                    assertEquals(List.of(new Edge("parent", "other"), new Edge("other", "other")),
+                            graph.edges());
+                    return Map.of("parent", new Position(0, 0), "other", new Position(300, 0));
+                });
+
+        var command = layout.createCommand(diagram, List.of(first, parent, other),
+                Direction.LEFT_TO_RIGHT);
+        command.execute();
+        assertSame(nested, first.eContainer());
+        assertEquals(10, first.getBounds().getX());
+        assertEquals(100, second.getBounds().getX());
+    }
+
+    @Test
+    void rejectsUnsafeOrLockedDescendantsBeforeMovingTheirContainer() {
+        var diagram = factory.createArchimateDiagramModel();
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(30, 40, 100, 100);
+        var child = new LockableObject();
+        child.setId("child");
+        child.setBounds(5, 5, 80, 40);
+        parent.getChildren().add(child);
+        diagram.getChildren().add(parent);
+        var layout = new LayeredDiagramLayout();
+        child.locked = true;
+        assertThrows(IllegalArgumentException.class,
+                () -> layout.createCommand(diagram, List.of(parent), Direction.LEFT_TO_RIGHT));
+        child.locked = false;
+        for (int[] bounds : List.of(new int[]{-1, 5, 80, 40}, new int[]{5, -1, 80, 40},
+                new int[]{5, 5, -1, 40}, new int[]{5, 5, 80, -1}, new int[]{5, 70, 80, 40})) {
+            child.setBounds(bounds[0], bounds[1], bounds[2], bounds[3]);
+            assertThrows(IllegalArgumentException.class,
+                    () -> layout.createCommand(diagram, List.of(parent), Direction.LEFT_TO_RIGHT));
+        }
+        child.setBounds(5, 5, 80, 40);
+        parent.getBounds().setWidth(-1);
+        assertThrows(IllegalArgumentException.class,
+                () -> layout.createCommand(diagram, List.of(parent), Direction.LEFT_TO_RIGHT));
+        assertEquals(30, parent.getBounds().getX());
+    }
+
+    @Test
     void preservesUnselectedObjectsAndSharedSemanticElement() {
         var diagram = factory.createArchimateDiagramModel();
         var semantic = factory.createBusinessActor();

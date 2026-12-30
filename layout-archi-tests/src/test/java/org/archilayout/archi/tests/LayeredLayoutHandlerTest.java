@@ -133,6 +133,34 @@ class LayeredLayoutHandlerTest {
     }
 
     @Test
+    void movesSelectedContainerAndDescendantOnceThroughWorkbenchHandler() throws Exception {
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(300, 40, 200, 150);
+        var child = object("child", 10, 10);
+        parent.getChildren().add(child);
+        var other = object("other", 30, 40);
+        diagram.getChildren().addAll(List.of(parent, other));
+        factory.createDiagramModelConnection().connect(child, other);
+        selection = new StructuredSelection(List.of(parent, child, other));
+        choice = 2;
+
+        handler().execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        int movedX = parent.getBounds().getX();
+        assertTrue(movedX != 300);
+        assertEquals(10, child.getBounds().getX());
+        stack.undo();
+        assertEquals(300, parent.getBounds().getX());
+        assertEquals(10, child.getBounds().getX());
+        stack.redo();
+        assertEquals(movedX, parent.getBounds().getX());
+        assertEquals(10, child.getBounds().getX());
+    }
+
+    @Test
     void appliesEachAlgorithmWithDirectionAndSpacingAsOneUndoableCommand() throws Exception {
         var first = object("first", 30, 40);
         var second = object("second", 300, 400);

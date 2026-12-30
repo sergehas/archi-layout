@@ -13,8 +13,8 @@ Related ADRs: 0001, 0002, 0004, 0004
 
 Allow an Archi user to arrange visual instances in the active diagram through a host-independent
 layout service and apply the result as one undoable operation. The current slice supports flat
-diagrams and a narrowly verified nested selection; it rejects other nested geometry. Full nesting
-and routing support remains outside that slice and requires verification.
+diagrams, a narrowly verified nested sibling selection, and explicitly selected bounded containers.
+Full nesting and routing support remains outside that slice and requires verification.
 
 ## 2. Goals and Non-goals
 
@@ -59,6 +59,9 @@ An Archi user can apply a validated diagram layout without changing semantic mod
     becomes smaller.
   - Given selected siblings in a supported rectangular group, When their layout fits its verified
     content area, Then their parent bounds stay unchanged.
+  - Given an explicitly selected container with an eligible bounded subtree, When layout succeeds,
+    Then its descendants move with it without changing their local bounds, including when a
+    descendant is also selected.
   - Given nested geometry that cannot be verified or would need resizing, When layout is requested,
     Then it is rejected without changing the diagram.
 
@@ -71,14 +74,19 @@ An Archi user can apply a validated diagram layout without changing semantic mod
 - Existing connection bendpoints are preserved by default. Optional routing is specified and
   verified for every layout by the nesting and routing feature.
 - The current slice preserves connections, endpoints, stored bendpoints, and the diagram-wide
-  router, including boundary and connection-to-connection links. Only connections between two
-  selected objects are represented as layout edges. It rejects proposed overlaps with stationary
-  objects.
+  router, including boundary and connection-to-connection links. Connections between selected
+  objects or their represented subtrees become layout edges. It rejects proposed overlaps with
+  stationary objects.
 - A nested selection is supported only for siblings directly inside a top-level Archi `GroupFigure`
   with a rectangle border type, no outline, label, or image, and positive explicit dimensions.
   Require the live figure and content pane to match the model bounds with no insets. Keep all
   selected and stationary child rectangles inside that area; never resize the parent. Reject other
   nested selections and whole-diagram layouts containing nested objects.
+- An explicitly selected container may move with its descendants when the container and each
+  descendant have positive explicit dimensions, every child rectangle fits its parent, and no
+  descendant is locked. Selected descendants of a selected ancestor are not moved independently.
+  Connections within one selected subtree are not used as layout edges; links between selected
+  subtrees are mapped to their selected roots.
 - For future nested layout, preserve `-1` width and height independently. Allow Archi to grow or
   shrink automatic dimensions as child bounds change. When arranging a parent group, reserve at
   least the container's previous measured size for each automatic dimension. Explicit dimensions may
