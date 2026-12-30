@@ -2,6 +2,7 @@ package org.archilayout.archi.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,6 +11,7 @@ import java.util.Map;
 
 import org.archilayout.archi.LayeredDiagramLayout;
 import org.archilayout.core.Direction;
+import org.archilayout.core.Edge;
 import org.archilayout.core.Position;
 import org.eclipse.draw2d.geometry.Dimension;
 import org.eclipse.emf.common.notify.Notification;
@@ -18,6 +20,7 @@ import org.eclipse.gef.commands.CommandStack;
 import org.junit.jupiter.api.Test;
 
 import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IDiagramModel;
 import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.ILockable;
 import com.archimatetool.model.impl.ArchimateDiagramModel;
@@ -79,23 +82,90 @@ class LayeredDiagramLayoutTest {
     }
 
     @Test
-    void rejectsBoundaryConnectionsAndBendpoints() {
+    void preservesBentBoundaryAndConnectionEndpointsAcrossUndoAndRedo() {
         var diagram = factory.createArchimateDiagramModel();
+        diagram.setConnectionRouterType(IDiagramModel.CONNECTION_ROUTER_MANHATTAN);
         var first = object("first", 30, 40);
         var second = object("second", 300, 400);
-        diagram.getChildren().add(first);
-        diagram.getChildren().add(second);
-        var connection = factory.createDiagramModelConnection();
+        var stationary = object("stationary", 2000, 2000);
+        diagram.getChildren().addAll(List.of(first, second, stationary));
+        var connection = new LockableConnection();
         connection.connect(first, second);
-        var layout = new LayeredDiagramLayout();
+        connection.locked = true;
+        var bendpoint = factory.createDiagramModelBendpoint();
+        bendpoint.setStartX(11);
+        bendpoint.setStartY(12);
+        bendpoint.setEndX(13);
+        bendpoint.setEndY(14);
+        connection.getBendpoints().add(bendpoint);
+        var boundary = factory.createDiagramModelConnection();
+        boundary.connect(second, stationary);
+        var boundaryBendpoint = factory.createDiagramModelBendpoint();
+        boundaryBendpoint.setStartX(21);
+        boundary.getBendpoints().add(boundaryBendpoint);
+        var incoming = factory.createDiagramModelConnection();
+        incoming.connect(stationary, first);
+        var attached = factory.createDiagramModelConnection();
+        attached.connect(connection, first);
+        var reverse = factory.createDiagramModelConnection();
+        reverse.connect(second, connection);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> layout.createCommand(diagram, List.of(first), Direction.LEFT_TO_RIGHT));
-        connection.getBendpoints().add(factory.createDiagramModelBendpoint());
-        assertThrows(IllegalArgumentException.class,
-                () -> layout.createCommand(diagram, List.of(), Direction.LEFT_TO_RIGHT));
-        assertEquals(30, first.getBounds().getX());
+        var layout = new LayeredDiagramLayout(object -> new Dimension(80, 40),
+                (graph, direction) -> {
+                    assertEquals(List.of(new Edge("first", "second")), graph.edges());
+                    return Map.of("first", new Position(0, 0), "second", new Position(130, 20));
+                });
+        var command = layout.createCommand(diagram, List.of(first, second),
+                Direction.LEFT_TO_RIGHT);
+        var stack = new CommandStack();
+        stack.execute(command);
+        assertEquals(160, second.getBounds().getX());
+        assertEquals(11, bendpoint.getStartX());
+        assertEquals(21, boundaryBendpoint.getStartX());
+        stack.undo();
         assertEquals(300, second.getBounds().getX());
+        assertEquals(11, bendpoint.getStartX());
+        assertEquals(21, boundaryBendpoint.getStartX());
+        stack.redo();
+        assertEquals(160, second.getBounds().getX());
+        assertEquals(2000, stationary.getBounds().getX());
+        assertSame(first, connection.getSource());
+        assertSame(second, connection.getTarget());
+        assertSame(second, boundary.getSource());
+        assertSame(stationary, boundary.getTarget());
+        assertSame(boundaryBendpoint, boundary.getBendpoints().get(0));
+        assertEquals(21, boundaryBendpoint.getStartX());
+        assertSame(stationary, incoming.getSource());
+        assertSame(first, incoming.getTarget());
+        assertSame(connection, attached.getSource());
+        assertSame(first, attached.getTarget());
+        assertSame(second, reverse.getSource());
+        assertSame(connection, reverse.getTarget());
+        assertSame(bendpoint, connection.getBendpoints().get(0));
+        assertEquals(List.of(11, 12, 13, 14), List.of(bendpoint.getStartX(), bendpoint.getStartY(),
+                bendpoint.getEndX(), bendpoint.getEndY()));
+        assertEquals(IDiagramModel.CONNECTION_ROUTER_MANHATTAN, diagram.getConnectionRouterType());
+    }
+
+    @Test
+    void refusesStaleBoundaryBendpointsWithoutMovingTheSelection() {
+        var diagram = factory.createArchimateDiagramModel();
+        var selected = object("selected", 30, 40);
+        var stationary = object("stationary", 2000, 2000);
+        diagram.getChildren().addAll(List.of(selected, stationary));
+        var boundary = factory.createDiagramModelConnection();
+        boundary.connect(stationary, selected);
+        var bendpoint = factory.createDiagramModelBendpoint();
+        boundary.getBendpoints().add(bendpoint);
+        var command = new LayeredDiagramLayout().createCommand(diagram, List.of(selected),
+                Direction.LEFT_TO_RIGHT);
+
+        bendpoint.setStartX(15);
+        assertFalse(command.canExecute());
+        assertThrows(IllegalStateException.class, command::execute);
+        assertEquals(30, selected.getBounds().getX());
+        assertEquals(2000, stationary.getBounds().getX());
+        assertEquals(15, bendpoint.getStartX());
     }
 
     @Test
@@ -242,6 +312,51 @@ class LayeredDiagramLayoutTest {
         assertFalse(command.canExecute());
         assertThrows(IllegalStateException.class, command::execute);
         assertEquals(30, first.getBounds().getX());
+    }
+
+    @Test
+    void reportsUnexpectedRemeasurementFailures() {
+        var diagram = factory.createArchimateDiagramModel();
+        var first = object("first", 30, 40);
+        diagram.getChildren().add(first);
+        var failure = new IllegalStateException("figure backend failed");
+        int[] calls = {0};
+        var layout = new LayeredDiagramLayout(object -> {
+            if (++calls[0] > 1) {
+                throw failure;
+            }
+            return new Dimension(80, 40);
+        });
+        var command = layout.createCommand(diagram, List.of(), Direction.LEFT_TO_RIGHT);
+
+        var error = assertThrows(IllegalStateException.class, command::canExecute);
+        assertTrue(error.getMessage().contains("first"));
+        assertTrue(error.getMessage().contains("figure backend failed"));
+        assertSame(failure, error.getCause());
+        assertEquals(30, first.getBounds().getX());
+    }
+
+    @Test
+    void reportsUnexpectedStationaryObjectRemeasurementFailures() {
+        var diagram = factory.createArchimateDiagramModel();
+        var first = object("first", 30, 40);
+        var stationary = object("stationary", 1000, 1000);
+        diagram.getChildren().addAll(List.of(first, stationary));
+        var failure = new IllegalStateException("stationary figure failed");
+        int[] stationaryCalls = {0};
+        var layout = new LayeredDiagramLayout(object -> {
+            if (object == stationary && ++stationaryCalls[0] > 1) {
+                throw failure;
+            }
+            return new Dimension(80, 40);
+        });
+        var command = layout.createCommand(diagram, List.of(first), Direction.LEFT_TO_RIGHT);
+
+        var error = assertThrows(IllegalStateException.class, command::canExecute);
+        assertTrue(error.getMessage().contains("stationary"));
+        assertSame(failure, error.getCause());
+        assertEquals(30, first.getBounds().getX());
+        assertEquals(1000, stationary.getBounds().getX());
     }
 
     @Test
@@ -420,7 +535,7 @@ class LayeredDiagramLayoutTest {
     }
 
     @Test
-    void rejectsLockedDiagramObjectsAndConnections() {
+    void rejectsLockedDiagramAndObjects() {
         var layout = new LayeredDiagramLayout();
         var lockedDiagram = new LockableDiagram();
         lockedDiagram.locked = true;
@@ -437,12 +552,6 @@ class LayeredDiagramLayoutTest {
         assertThrows(IllegalArgumentException.class,
                 () -> layout.createCommand(lockedDiagram, List.of(), Direction.LEFT_TO_RIGHT));
         first.locked = false;
-        var connection = new LockableConnection();
-        connection.connect(first, second);
-        connection.locked = true;
-        assertThrows(IllegalArgumentException.class,
-                () -> layout.createCommand(lockedDiagram, List.of(), Direction.LEFT_TO_RIGHT));
-        connection.locked = false;
         assertTrue(layout.createCommand(lockedDiagram, List.of(), Direction.LEFT_TO_RIGHT)
                 .canExecute());
     }
@@ -486,25 +595,22 @@ class LayeredDiagramLayoutTest {
     }
 
     @Test
-    void rejectsBothBoundaryDirectionsAndConnectionsToConnections() {
+    void preservesBothBoundaryDirectionsWhenOnlyOneEndpointIsSelected() {
         var diagram = factory.createArchimateDiagramModel();
         var first = object("first", 30, 40);
         var second = object("second", 300, 400);
-        var third = object("third", 500, 600);
-        diagram.getChildren().addAll(List.of(first, second, third));
+        diagram.getChildren().addAll(List.of(first, second));
         var connection = factory.createDiagramModelConnection();
         connection.connect(first, second);
-        var layout = new LayeredDiagramLayout();
-        assertThrows(IllegalArgumentException.class,
-                () -> layout.createCommand(diagram, List.of(second), Direction.LEFT_TO_RIGHT));
-        var attached = factory.createDiagramModelConnection();
-        attached.connect(connection, third);
-        assertThrows(IllegalArgumentException.class,
-                () -> layout.createCommand(diagram, List.of(), Direction.LEFT_TO_RIGHT));
-        attached.disconnect();
-        attached.connect(third, connection);
-        assertThrows(IllegalArgumentException.class,
-                () -> layout.createCommand(diagram, List.of(), Direction.LEFT_TO_RIGHT));
+        var layout = new LayeredDiagramLayout(object -> new Dimension(80, 40),
+                (graph, direction) -> {
+                    assertTrue(graph.edges().isEmpty());
+                    return Map.of(graph.nodes().get(0).id(), new Position(0, 0));
+                });
+        layout.createCommand(diagram, List.of(first), Direction.LEFT_TO_RIGHT).execute();
+        layout.createCommand(diagram, List.of(second), Direction.LEFT_TO_RIGHT).execute();
+        assertSame(first, connection.getSource());
+        assertSame(second, connection.getTarget());
     }
 
     @Test

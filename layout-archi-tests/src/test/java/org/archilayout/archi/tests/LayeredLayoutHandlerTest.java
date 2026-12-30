@@ -2,6 +2,8 @@ package org.archilayout.archi.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Proxy;
@@ -10,12 +12,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import org.archilayout.archi.LayeredLayoutHandler;
+import org.archilayout.archi.LayeredLayoutHandler.Algorithm;
+import org.archilayout.archi.LayeredLayoutHandler.Settings;
+import org.archilayout.core.Direction;
 import org.eclipse.core.commands.ExecutionEvent;
 import org.eclipse.core.expressions.EvaluationContext;
 import org.eclipse.draw2d.Figure;
+import org.eclipse.draw2d.LineBorder;
 import org.eclipse.draw2d.geometry.Rectangle;
+import org.eclipse.draw2d.text.TextFlow;
 import org.eclipse.emf.common.notify.Notification;
 import org.eclipse.emf.common.notify.impl.AdapterImpl;
 import org.eclipse.gef.EditPart;
@@ -28,9 +36,11 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Canvas;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IEditorSite;
 import org.eclipse.ui.ISources;
 import org.eclipse.ui.IWorkbenchPage;
@@ -39,7 +49,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.archimatetool.editor.diagram.IDiagramModelEditor;
+import com.archimatetool.editor.diagram.figures.diagram.GroupFigure;
 import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IDiagramModelGroup;
+import com.archimatetool.model.IDiagramModelObject;
+import com.archimatetool.model.ILockable;
+import com.archimatetool.model.impl.DiagramModelArchimateObject;
+import com.archimatetool.model.impl.DiagramModelGroup;
 
 class LayeredLayoutHandlerTest {
     private Display display;
@@ -56,6 +72,10 @@ class LayeredLayoutHandlerTest {
     private boolean siteAvailable = true;
     private boolean pageAvailable = true;
     private boolean dialogClicked;
+    private boolean invalidSpacingRejected;
+    private List<String> visibleAlgorithms = List.of();
+    private List<String> visibleDirections = List.of();
+    private String initialSpacing;
     private IStructuredSelection selection = StructuredSelection.EMPTY;
     private final com.archimatetool.model.IArchimateDiagramModel diagram = factory
             .createArchimateDiagramModel();
@@ -113,6 +133,527 @@ class LayeredLayoutHandlerTest {
     }
 
     @Test
+    void appliesEachAlgorithmWithDirectionAndSpacingAsOneUndoableCommand() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        diagram.getChildren().add(first);
+        diagram.getChildren().add(second);
+        factory.createDiagramModelConnection().connect(first, second);
+        for (Algorithm algorithm : Algorithm.values()) {
+            for (Direction direction : Direction.values()) {
+                var settings = new Settings(algorithm, direction, 40);
+                var dialogs = new LayeredLayoutHandler.Dialogs() {
+                    @Override
+                    public Settings configure(Shell parent) {
+                        return settings;
+                    }
+
+                    @Override
+                    public void showError(Shell parent, String message) {
+                        errors.add(message);
+                    }
+                };
+                new LayeredLayoutHandler(dialogs).execute(event(editor));
+                assertTrue(errors.isEmpty(), algorithm + " " + direction + ": " + errors);
+                assertTrue(stack.canUndo());
+                assertEquals(algorithm + " layout", stack.getUndoCommand().getLabel());
+                int firstX = first.getBounds().getX();
+                int firstY = first.getBounds().getY();
+                int secondX = second.getBounds().getX();
+                int secondY = second.getBounds().getY();
+                switch (direction) {
+                    case LEFT_TO_RIGHT -> assertTrue(secondX - firstX - 80 >= 39);
+                    case RIGHT_TO_LEFT -> assertTrue(firstX - secondX - 80 >= 39);
+                    case TOP_TO_BOTTOM -> assertTrue(secondY - firstY - 40 >= 39);
+                    case BOTTOM_TO_TOP -> assertTrue(firstY - secondY - 40 >= 39);
+                }
+                stack.undo();
+                assertEquals(30, first.getBounds().getX());
+                assertEquals(300, second.getBounds().getX());
+                stack.redo();
+                assertEquals(firstX, first.getBounds().getX());
+                assertEquals(secondX, second.getBounds().getX());
+                stack.undo();
+            }
+        }
+    }
+
+    @Test
+    void preservesBoundaryBendpointsForEveryAlgorithmThroughTheHandler() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        var stationary = object("stationary", 3000, 3000);
+        diagram.getChildren().addAll(List.of(first, second, stationary));
+        factory.createDiagramModelConnection().connect(first, second);
+        var boundary = factory.createDiagramModelConnection();
+        boundary.connect(second, stationary);
+        var bendpoint = factory.createDiagramModelBendpoint();
+        bendpoint.setStartX(27);
+        boundary.getBendpoints().add(bendpoint);
+        selection = new StructuredSelection(List.of(first, second));
+        for (Algorithm algorithm : Algorithm.values()) {
+            var settings = new Settings(algorithm, Direction.LEFT_TO_RIGHT, 40);
+            var dialogs = new LayeredLayoutHandler.Dialogs() {
+                @Override
+                public Settings configure(Shell parent) {
+                    return settings;
+                }
+
+                @Override
+                public void showError(Shell parent, String message) {
+                    errors.add(message);
+                }
+            };
+            new LayeredLayoutHandler(dialogs).execute(event(editor));
+            assertTrue(errors.isEmpty(), algorithm + ": " + errors);
+            assertTrue(stack.canUndo());
+            assertEquals(27, bendpoint.getStartX());
+            assertEquals(3000, stationary.getBounds().getX());
+            stack.undo();
+            assertEquals(300, second.getBounds().getX());
+            assertEquals(27, bendpoint.getStartX());
+        }
+    }
+
+    @Test
+    void laysOutSelectedChildrenInsideAnUnlabeledRectangleGroup() throws Exception {
+        var group = factory.createDiagramModelGroup();
+        group.setId("group");
+        group.setBounds(20, 20, 500, 300);
+        group.setBorderType(IDiagramModelGroup.BORDER_RECTANGLE);
+        group.setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
+        var first = object("first", 10, 10);
+        var second = object("second", 300, 200);
+        group.getChildren().addAll(List.of(first, second));
+        diagram.getChildren().add(group);
+        var outside = object("outside", 2000, 2000);
+        diagram.getChildren().add(outside);
+        var connection = factory.createDiagramModelConnection();
+        connection.connect(second, outside);
+        var bendpoint = factory.createDiagramModelBendpoint();
+        bendpoint.setStartX(33);
+        connection.getBendpoints().add(bendpoint);
+        var figure = new GroupFigure(group);
+        figure.setBounds(new Rectangle(20, 20, 500, 300));
+        figure.validate();
+        registry.put(group, groupPart(figure));
+        selection = new StructuredSelection(List.of(first, second));
+        var dialogs = new LayeredLayoutHandler.Dialogs() {
+            @Override
+            public Settings configure(Shell parent) {
+                return new Settings(Algorithm.GRID, Direction.LEFT_TO_RIGHT, 40);
+            }
+
+            @Override
+            public void showError(Shell parent, String message) {
+                errors.add(message);
+            }
+        };
+        new LayeredLayoutHandler(dialogs).execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        assertEquals(500, group.getBounds().getWidth());
+        assertEquals(300, group.getBounds().getHeight());
+        assertTrue(second.getBounds().getX() + 80 <= 500);
+        assertTrue(second.getBounds().getY() + 40 <= 300);
+        assertEquals(33, bendpoint.getStartX());
+        stack.undo();
+        assertEquals(300, second.getBounds().getX());
+        assertEquals(200, second.getBounds().getY());
+        stack.redo();
+        assertEquals(33, bendpoint.getStartX());
+        assertEquals(2000, outside.getBounds().getX());
+        figure.dispose();
+    }
+
+    @Test
+    void rejectsUnprovenContainerGeometryWithoutChanges() throws Exception {
+        List<Consumer<NestedFixture>> invalid = List.of(
+                f -> f.group().setBorderType(IDiagramModelGroup.BORDER_TABBED),
+                f -> f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID),
+                f -> f.group().setBounds(null), f -> f.group().getBounds().setWidth(-1),
+                f -> f.group().getBounds().setHeight(-1),
+                f -> f.group().getBounds().setX(Integer.MAX_VALUE),
+                f -> f.group().getBounds().setY(Integer.MAX_VALUE), f -> f.group().setName("label"),
+                f -> f.group().setImagePath("image"), f -> registry.remove(f.group()),
+                f -> registry.put(f.group(),
+                        proxy(GraphicalEditPart.class, (method, args) -> null)),
+                f -> registry.put(f.group(),
+                        proxy(GraphicalEditPart.class,
+                                (method, args) -> "isActive".equals(method) ? true : null)),
+                f -> registry.put(f.group(), groupPart(null)),
+                f -> registry.put(f.group(), groupPart(new Figure())),
+                f -> f.figure().setDiagramModelObject(factory.createDiagramModelGroup()),
+                f -> f.figure().setVisible(false), f -> {
+                    f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_SOLID);
+                    f.figure().refreshVisuals();
+                    f.figure().getLineStyle();
+                    f.group().setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
+                }, f -> ((TextFlow) f.figure().getTextControl()).setText("visible label"),
+                f -> f.figure().setBounds(new Rectangle(21, 20, 500, 300)),
+                f -> f.figure().setBounds(new Rectangle(20, 21, 500, 300)),
+                f -> f.figure().setBounds(new Rectangle(20, 20, 499, 300)),
+                f -> f.figure().setBounds(new Rectangle(20, 20, 500, 299)),
+                f -> f.figure().setBorder(new LineBorder(1)),
+                f -> f.figure().getContentPane().setBounds(new Rectangle(0, 0, 499, 300)),
+                f -> f.figure().getContentPane().setBorder(new LineBorder(1)));
+        for (Consumer<NestedFixture> change : invalid) {
+            var fixture = nestedFixture();
+            change.accept(fixture);
+            handler().execute(event(editor));
+            assertEquals(1, errors.size());
+            assertTrue(errors.get(0).contains("Cannot prove a safe container area"),
+                    errors.toString());
+            assertFalse(stack.canUndo());
+            assertEquals(10, fixture.first().getBounds().getX());
+            assertEquals(300, fixture.second().getBounds().getX());
+            errors.clear();
+            registry.clear();
+            diagram.getChildren().clear();
+            fixture.figure().dispose();
+        }
+    }
+
+    @Test
+    void arrangesVerifiedNestedSiblingsWithEveryAlgorithmAndDirection() throws Exception {
+        var fixture = nestedFixture();
+        factory.createDiagramModelConnection().connect(fixture.first(), fixture.second());
+        for (Algorithm algorithm : Algorithm.values()) {
+            for (Direction direction : Direction.values()) {
+                var dialogs = new LayeredLayoutHandler.Dialogs() {
+                    @Override
+                    public Settings configure(Shell parent) {
+                        return new Settings(algorithm, direction, 40);
+                    }
+
+                    @Override
+                    public void showError(Shell parent, String message) {
+                        errors.add(message);
+                    }
+                };
+                new LayeredLayoutHandler(dialogs).execute(event(editor));
+                assertTrue(errors.isEmpty(), algorithm + " " + direction + ": " + errors);
+                assertTrue(stack.canUndo());
+                for (var child : List.of(fixture.first(), fixture.second())) {
+                    assertTrue(child.getBounds().getX() >= 0);
+                    assertTrue(child.getBounds().getY() >= 0);
+                    assertTrue(child.getBounds().getX() + 80 <= 500);
+                    assertTrue(child.getBounds().getY() + 40 <= 300);
+                }
+                stack.undo();
+                assertEquals(300, fixture.second().getBounds().getX());
+                assertEquals(200, fixture.second().getBounds().getY());
+            }
+        }
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void rejectsOutOfBoundsResultsAndStationaryChildren() throws Exception {
+        var fixture = nestedFixture();
+        fixture.group().setBounds(20, 20, 95, 65);
+        fixture.figure().setBounds(new Rectangle(20, 20, 95, 65));
+        fixture.figure().validate();
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("safe container area"), errors.toString());
+        assertFalse(stack.canUndo());
+        errors.clear();
+        fixture.group().setBounds(20, 20, 500, 300);
+        fixture.figure().setBounds(new Rectangle(20, 20, 500, 300));
+        fixture.figure().validate();
+        selection = new StructuredSelection(fixture.first());
+        fixture.second().getBounds().setX(450);
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("stationary object"), errors.toString());
+        assertEquals(10, fixture.first().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void refusesUndoAndRedoWhenTheContainerFigureChanges() throws Exception {
+        var fixture = nestedFixture();
+        handler().execute(event(editor));
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        fixture.figure().setVisible(false);
+        assertFalse(stack.canUndo());
+        fixture.figure().setVisible(true);
+        stack.undo();
+        assertEquals(300, fixture.second().getBounds().getX());
+        fixture.figure().setVisible(false);
+        assertFalse(stack.canRedo());
+        fixture.figure().setVisible(true);
+        stack.redo();
+        assertTrue(stack.canUndo());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void reportsUnexpectedContainerGeometryFailuresDuringUndoAndRedoChecks() throws Exception {
+        var fixture = nestedFixture();
+        handler().execute(event(editor));
+        assertTrue(errors.isEmpty(), errors.toString());
+        int appliedX = fixture.second().getBounds().getX();
+        var failure = new IllegalStateException("geometry backend failed");
+        var broken = proxy(GraphicalEditPart.class, (method, arguments) -> {
+            if ("isActive".equals(method)) {
+                throw failure;
+            }
+            return null;
+        });
+        registry.put(fixture.group(), broken);
+        var undoError = assertThrows(IllegalStateException.class, stack::canUndo);
+        assertTrue(undoError.getMessage().contains("group"));
+        assertTrue(undoError.getMessage().contains("geometry backend failed"));
+        assertSame(failure, undoError.getCause());
+        assertEquals(appliedX, fixture.second().getBounds().getX());
+
+        registry.put(fixture.group(), groupPart(fixture.figure()));
+        stack.undo();
+        registry.put(fixture.group(), broken);
+        var redoError = assertThrows(IllegalStateException.class, stack::canRedo);
+        assertSame(failure, redoError.getCause());
+        assertEquals(300, fixture.second().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void reportsUnexpectedContainerGeometryFailuresDuringApplication() throws Exception {
+        var fixture = nestedFixture();
+        fixture.first().getBounds().setWidth(-1);
+        var childFigure = new Figure();
+        childFigure.setBounds(new Rectangle(0, 0, 80, 40));
+        var broken = proxy(GraphicalEditPart.class, (method, arguments) -> {
+            if ("isActive".equals(method)) {
+                throw new IllegalStateException("geometry backend failed");
+            }
+            return null;
+        });
+        registry.put(fixture.first(), proxy(GraphicalEditPart.class, (method, arguments) -> {
+            if ("getFigure".equals(method)) {
+                registry.put(fixture.group(), broken);
+                return childFigure;
+            }
+            return null;
+        }));
+
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("group"), errors.toString());
+        assertTrue(errors.get(0).contains("geometry backend failed"), errors.toString());
+        assertEquals(10, fixture.first().getBounds().getX());
+        assertEquals(300, fixture.second().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void preservesAutomaticChildSizeAndRefusesRedoAfterFigureSizeChanges() throws Exception {
+        var fixture = nestedFixture();
+        fixture.first().getBounds().setWidth(-1);
+        var childFigure = new Figure();
+        childFigure.setBounds(new Rectangle(0, 0, 80, 40));
+        registry.put(fixture.first(), proxy(GraphicalEditPart.class,
+                (method, arguments) -> "getFigure".equals(method) ? childFigure : null));
+        handler().execute(event(editor));
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertEquals(-1, fixture.first().getBounds().getWidth());
+        stack.undo();
+        childFigure.setBounds(new Rectangle(0, 0, 100, 40));
+        assertFalse(stack.canRedo());
+        childFigure.setBounds(new Rectangle(0, 0, 80, 40));
+        stack.redo();
+        assertEquals(-1, fixture.first().getBounds().getWidth());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void reportsUnexpectedChildRemeasurementFailuresDuringUndoAndRedoChecks() throws Exception {
+        var fixture = nestedFixture();
+        fixture.first().getBounds().setWidth(-1);
+        var figure = new Figure();
+        figure.setBounds(new Rectangle(0, 0, 80, 40));
+        var failure = new IllegalStateException("child figure failed");
+        boolean[] broken = {false};
+        registry.put(fixture.first(), proxy(GraphicalEditPart.class, (method, arguments) -> {
+            if ("getFigure".equals(method)) {
+                if (broken[0]) {
+                    throw failure;
+                }
+                return figure;
+            }
+            return null;
+        }));
+        handler().execute(event(editor));
+        assertTrue(errors.isEmpty(), errors.toString());
+        int appliedX = fixture.second().getBounds().getX();
+
+        broken[0] = true;
+        var undoError = assertThrows(IllegalStateException.class, stack::canUndo);
+        assertTrue(undoError.getMessage().contains("first"));
+        assertSame(failure, undoError.getCause());
+        assertEquals(appliedX, fixture.second().getBounds().getX());
+        broken[0] = false;
+        stack.undo();
+        broken[0] = true;
+        var redoError = assertThrows(IllegalStateException.class, stack::canRedo);
+        assertSame(failure, redoError.getCause());
+        assertEquals(300, fixture.second().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void reportsUnexpectedRemeasurementFailureDuringApplication() throws Exception {
+        var first = object("first", 30, 40);
+        first.getBounds().setWidth(-1);
+        diagram.getChildren().add(first);
+        var figure = new Figure();
+        figure.setBounds(new Rectangle(0, 0, 80, 40));
+        int[] calls = {0};
+        registry.put(first, proxy(GraphicalEditPart.class, (method, arguments) -> {
+            if ("getFigure".equals(method)) {
+                if (++calls[0] > 1) {
+                    throw new IllegalStateException("child figure failed");
+                }
+                return figure;
+            }
+            return null;
+        }));
+
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("first"), errors.toString());
+        assertTrue(errors.get(0).contains("child figure failed"), errors.toString());
+        assertEquals(30, first.getBounds().getX());
+        assertFalse(stack.canUndo());
+    }
+
+    @Test
+    void refusesToApplyWhenTheLiveContainerFigureChangesDuringMeasurement() throws Exception {
+        var fixture = nestedFixture();
+        fixture.first().getBounds().setWidth(-1);
+        var childFigure = new Figure();
+        childFigure.setBounds(new Rectangle(0, 0, 80, 40));
+        registry.put(fixture.first(), proxy(GraphicalEditPart.class, (method, arguments) -> {
+            if ("getFigure".equals(method)) {
+                fixture.figure().setVisible(false);
+                return childFigure;
+            }
+            return null;
+        }));
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("diagram has changed"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(10, fixture.first().getBounds().getX());
+        assertEquals(300, fixture.second().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void restoresAllNestedBoundsIfAHostListenerThrows() throws Exception {
+        var fixture = nestedFixture();
+        fixture.second().eAdapters().add(new AdapterImpl() {
+            private boolean failed;
+
+            @Override
+            public void notifyChanged(Notification notification) {
+                if (!failed && notification.getEventType() == Notification.SET) {
+                    failed = true;
+                    throw new IllegalStateException("listener failed");
+                }
+            }
+        });
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("listener failed"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(10, fixture.first().getBounds().getX());
+        assertEquals(300, fixture.second().getBounds().getX());
+        assertEquals(500, fixture.group().getBounds().getWidth());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void rejectsLockedContainingGroups() throws Exception {
+        var group = new LockableGroup();
+        group.setId("group");
+        group.setBounds(20, 20, 500, 300);
+        var child = object("child", 10, 10);
+        group.getChildren().add(child);
+        diagram.getChildren().add(group);
+        selection = new StructuredSelection(child);
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("Locked containers"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(10, child.getBounds().getX());
+    }
+
+    @Test
+    void rejectsNegativeResultsAndOverlappingStationaryChildren() throws Exception {
+        var fixture = nestedFixture();
+        fixture.first().getBounds().setX(-100);
+        selection = new StructuredSelection(fixture.first());
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("safe container area"), errors.toString());
+        assertFalse(stack.canUndo());
+        errors.clear();
+        fixture.first().getBounds().setX(10);
+        fixture.second().setBounds(22, 22, 80, 40);
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("overlap an unselected object"), errors.toString());
+        assertEquals(10, fixture.first().getBounds().getX());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void rejectsOtherNestedParentsAndMixedParentSelections() throws Exception {
+        var parent = factory.createDiagramModelArchimateObject();
+        parent.setId("parent");
+        parent.setBounds(0, 0, 500, 300);
+        var child = object("child", 20, 20);
+        parent.getChildren().add(child);
+        diagram.getChildren().add(parent);
+        selection = new StructuredSelection(child);
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("safe container area"), errors.toString());
+        errors.clear();
+        diagram.getChildren().clear();
+        var fixture = nestedFixture();
+        var other = object("other", 1000, 1000);
+        diagram.getChildren().add(other);
+        selection = new StructuredSelection(List.of(fixture.first(), other));
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("distinct top-level"), errors.toString());
+        assertFalse(stack.canUndo());
+        fixture.figure().dispose();
+    }
+
+    @Test
+    void distinguishesSingleCenterAndDisconnectedClusters() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        diagram.getChildren().addAll(List.of(first, second));
+        int[] gaps = new int[2];
+        int index = 0;
+        for (Algorithm algorithm : new Algorithm[]{Algorithm.STAR, Algorithm.CLUSTERS}) {
+            var dialogs = new LayeredLayoutHandler.Dialogs() {
+                @Override
+                public Settings configure(Shell parent) {
+                    return new Settings(algorithm, Direction.LEFT_TO_RIGHT, 40);
+                }
+
+                @Override
+                public void showError(Shell parent, String message) {
+                    errors.add(message);
+                }
+            };
+            new LayeredLayoutHandler(dialogs).execute(event(editor));
+            assertTrue(errors.isEmpty(), errors.toString());
+            gaps[index++] = second.getBounds().getX() - first.getBounds().getX() - 80;
+            stack.undo();
+        }
+        assertTrue(gaps[0] > 40);
+        assertEquals(40, gaps[1]);
+    }
+
+    @Test
     void cancellationDoesNotTouchTheDiagram() throws Exception {
         var first = object("first", 30, 40);
         diagram.getChildren().add(first);
@@ -136,6 +677,79 @@ class LayeredLayoutHandlerTest {
         assertTrue(errors.get(1).contains("Select distinct"));
         assertFalse(stack.canUndo());
         assertEquals(30, first.getBounds().getX());
+    }
+
+    @Test
+    void laysOutSelectedObjectsWhenConnectionsAreAlsoSelected() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        var stationary = object("stationary", 2000, 2000);
+        diagram.getChildren().addAll(List.of(first, second, stationary));
+        var connection = factory.createDiagramModelConnection();
+        connection.connect(first, second);
+        EditPart edgePart = proxy(EditPart.class,
+                (method, arguments) -> "getModel".equals(method) ? connection : null);
+        selection = new StructuredSelection(List.of(first, second, edgePart));
+
+        handler().execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        assertTrue(first.getBounds().getX() + 80 <= second.getBounds().getX());
+        assertEquals(2000, stationary.getBounds().getX());
+        stack.undo();
+        assertEquals(30, first.getBounds().getX());
+        assertEquals(300, second.getBounds().getX());
+    }
+
+    @Test
+    void rejectsConnectionOnlySelectionWithoutFallingBackToDiagram() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        diagram.getChildren().addAll(List.of(first, second));
+        var connection = factory.createDiagramModelConnection();
+        connection.connect(first, second);
+        EditPart edgePart = proxy(EditPart.class,
+                (method, arguments) -> "getModel".equals(method) ? connection : null);
+        selection = new StructuredSelection(edgePart);
+
+        handler().execute(event(editor));
+
+        assertTrue(errors.get(0).contains("visual instance"));
+        assertFalse(stack.canUndo());
+        assertEquals(30, first.getBounds().getX());
+        assertEquals(300, second.getBounds().getX());
+    }
+
+    @Test
+    void rejectsForeignAndLockedVisualInstancesEvenWithSelectedConnections() throws Exception {
+        var first = object("first", 30, 40);
+        var locked = new LockableObject();
+        locked.setId("locked");
+        locked.setBounds(300, 400, 80, 40);
+        diagram.getChildren().addAll(List.of(first, locked));
+        var connection = factory.createDiagramModelConnection();
+        connection.connect(first, locked);
+        selection = new StructuredSelection(List.of(first, locked, connection));
+        handler().execute(event(editor));
+        assertTrue(errors.get(0).contains("Locked objects"));
+        selection = new StructuredSelection(
+                List.of(first, object("foreign", 100, 100), connection));
+        handler().execute(event(editor));
+        assertTrue(errors.get(1).contains("top-level diagram"));
+        assertFalse(stack.canUndo());
+        assertEquals(30, first.getBounds().getX());
+    }
+
+    @Test
+    void rejectsInvalidSettingsAtTheHandlerBoundary() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Settings(null, Direction.LEFT_TO_RIGHT, 40));
+        assertThrows(IllegalArgumentException.class, () -> new Settings(Algorithm.GRID, null, 40));
+        for (double spacing : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> new Settings(Algorithm.GRID, Direction.LEFT_TO_RIGHT, spacing));
+        }
     }
 
     @Test
@@ -288,10 +902,73 @@ class LayeredLayoutHandlerTest {
         diagram.getChildren().add(first);
         diagram.getChildren().add(second);
         factory.createDiagramModelConnection().connect(first, second);
-        clickNextDialogButton("Bottom to top");
+        configureNextDialog(Algorithm.LAYERED, Direction.BOTTOM_TO_TOP, "40");
         new LayeredLayoutHandler().execute(event(editor));
         assertTrue(dialogClicked);
         assertTrue(second.getBounds().getY() + 40 <= first.getBounds().getY());
+        assertTrue(stack.canUndo());
+    }
+
+    @Test
+    void realDialogSelectsGridAndSpacing() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        diagram.getChildren().addAll(List.of(first, second));
+        configureNextDialog(Algorithm.GRID, Direction.RIGHT_TO_LEFT, "75");
+
+        new LayeredLayoutHandler().execute(event(editor));
+
+        assertTrue(dialogClicked);
+        assertEquals(List.of("Layered", "Tree", "Grid", "Star (single center)", "Clusters"),
+                visibleAlgorithms);
+        assertEquals(List.of("Left to right", "Right to left", "Top to bottom", "Bottom to top"),
+                visibleDirections);
+        assertEquals("30", initialSpacing);
+        assertEquals(75, first.getBounds().getX() - second.getBounds().getX() - 80);
+        assertTrue(stack.canUndo());
+    }
+
+    @Test
+    void realDialogRejectsInvalidSpacingWithoutApplyingAndAcceptsCorrection() throws Exception {
+        var first = object("first", 30, 40);
+        var second = object("second", 300, 400);
+        diagram.getChildren().addAll(List.of(first, second));
+        display.timerExec(100, () -> {
+            for (Shell candidate : display.getShells()) {
+                if (candidate == shell) {
+                    continue;
+                }
+                Text spacing = (Text) findControl(candidate, "layout.spacing");
+                Combo algorithm = (Combo) findControl(candidate, "layout.algorithm");
+                Combo direction = (Combo) findControl(candidate, "layout.direction");
+                if (spacing != null) {
+                    boolean rejected = true;
+                    for (String invalid : new String[]{"", "NaN", "Infinity", "-1", "0"}) {
+                        spacing.setText(invalid);
+                        clickButton(candidate, "OK");
+                        rejected &= !candidate.isDisposed() && !stack.canUndo();
+                    }
+                    spacing.setText("45");
+                    algorithm.deselectAll();
+                    clickButton(candidate, "OK");
+                    rejected &= !candidate.isDisposed() && !stack.canUndo();
+                    algorithm.select(0);
+                    direction.deselectAll();
+                    clickButton(candidate, "OK");
+                    rejected &= !candidate.isDisposed() && !stack.canUndo();
+                    direction.select(0);
+                    invalidSpacingRejected = rejected;
+                    dialogClicked = clickButton(candidate, "OK");
+                    return;
+                }
+                candidate.close();
+            }
+        });
+
+        new LayeredLayoutHandler().execute(event(editor));
+
+        assertTrue(invalidSpacingRejected);
+        assertTrue(dialogClicked);
         assertTrue(stack.canUndo());
     }
 
@@ -305,8 +982,10 @@ class LayeredLayoutHandlerTest {
     private LayeredLayoutHandler handler() {
         return new LayeredLayoutHandler(new LayeredLayoutHandler.Dialogs() {
             @Override
-            public int chooseDirection(Shell parent) {
-                return choice;
+            public Settings configure(Shell parent) {
+                return choice < 0 || choice >= Direction.values().length
+                        ? null
+                        : new Settings(Algorithm.LAYERED, Direction.values()[choice], 30);
             }
 
             @Override
@@ -332,6 +1011,37 @@ class LayeredLayoutHandlerTest {
         return object;
     }
 
+    private NestedFixture nestedFixture() {
+        var group = factory.createDiagramModelGroup();
+        group.setId("group");
+        group.setBounds(20, 20, 500, 300);
+        group.setBorderType(IDiagramModelGroup.BORDER_RECTANGLE);
+        group.setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
+        var first = object("first", 10, 10);
+        var second = object("second", 300, 200);
+        group.getChildren().addAll(List.of(first, second));
+        diagram.getChildren().add(group);
+        var figure = new GroupFigure(group);
+        figure.setBounds(new Rectangle(20, 20, 500, 300));
+        figure.validate();
+        registry.put(group, groupPart(figure));
+        selection = new StructuredSelection(List.of(first, second));
+        return new NestedFixture(group, first, second, figure);
+    }
+
+    private record NestedFixture(IDiagramModelGroup group, IDiagramModelObject first,
+            IDiagramModelObject second, GroupFigure figure) {
+    }
+
+    private GraphicalEditPart groupPart(Figure figure) {
+        return proxy(GraphicalEditPart.class, (method, arguments) -> switch (method) {
+            case "getFigure" -> figure;
+            case "getViewer" -> viewer;
+            case "isActive" -> true;
+            default -> null;
+        });
+    }
+
     private void clickNextDialogButton(String text) {
         display.timerExec(100, () -> {
             for (Shell candidate : display.getShells()) {
@@ -346,6 +1056,46 @@ class LayeredLayoutHandlerTest {
                 }
             }
         });
+    }
+
+    private void configureNextDialog(Algorithm selectedAlgorithm, Direction selectedDirection,
+            String selectedSpacing) {
+        display.timerExec(100, () -> {
+            for (Shell candidate : display.getShells()) {
+                if (candidate == shell) {
+                    continue;
+                }
+                Combo algorithm = (Combo) findControl(candidate, "layout.algorithm");
+                Combo direction = (Combo) findControl(candidate, "layout.direction");
+                Text spacing = (Text) findControl(candidate, "layout.spacing");
+                if (algorithm != null && direction != null && spacing != null) {
+                    visibleAlgorithms = List.of(algorithm.getItems());
+                    visibleDirections = List.of(direction.getItems());
+                    initialSpacing = spacing.getText();
+                    algorithm.select(selectedAlgorithm.ordinal());
+                    direction.select(selectedDirection.ordinal());
+                    spacing.setText(selectedSpacing);
+                    dialogClicked = clickButton(candidate, "OK");
+                    return;
+                }
+                candidate.close();
+            }
+        });
+    }
+
+    private Control findControl(Composite parent, String key) {
+        for (Control child : parent.getChildren()) {
+            if (key.equals(child.getData())) {
+                return child;
+            }
+            if (child instanceof Composite composite) {
+                Control found = findControl(composite, key);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private boolean clickButton(Composite parent, String text) {
@@ -376,5 +1126,29 @@ class LayeredLayoutHandlerTest {
                     }
                     return value;
                 }));
+    }
+
+    private static class LockableObject extends DiagramModelArchimateObject implements ILockable {
+        @Override
+        public boolean isLocked() {
+            return true;
+        }
+
+        @Override
+        public void setLocked(boolean value) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    private static class LockableGroup extends DiagramModelGroup implements ILockable {
+        @Override
+        public boolean isLocked() {
+            return true;
+        }
+
+        @Override
+        public void setLocked(boolean value) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

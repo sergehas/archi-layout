@@ -17,6 +17,7 @@ import org.archilayout.core.Node;
 import org.archilayout.core.Position;
 import org.archilayout.elk.ElkLayout;
 import org.eclipse.draw2d.geometry.Dimension;
+import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.gef.commands.Command;
 import org.eclipse.gef.commands.CompoundCommand;
@@ -31,14 +32,16 @@ import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.ILockable;
 
 /**
- * Builds an undoable layered layout for flat diagram instances.
+ * Builds an undoable layout for diagram instances.
  *
- * Unsupported containment and connection geometry are rejected rather than
- * modified implicitly.
+ * Nested selections require a host-verified content area. Connections and
+ * stored bendpoints are preserved without recomputing routes.
  */
 public final class LayeredDiagramLayout {
     private final Function<IDiagramModelObject, Dimension> measure;
     private final BiFunction<Graph, Direction, Map<String, Position>> compute;
+    private final String commandLabel;
+    private final Function<IDiagramModelObject, Rectangle> safeArea;
 
     /**
      * Uses stored bounds as the measured size. Objects with automatic sizes require
@@ -68,8 +71,33 @@ public final class LayeredDiagramLayout {
      */
     public LayeredDiagramLayout(Function<IDiagramModelObject, Dimension> measure,
             BiFunction<Graph, Direction, Map<String, Position>> compute) {
+        this(measure, compute, "Layered layout");
+    }
+
+    /**
+     * Supplies host measurements, computation, and the editor's undo label.
+     *
+     * @param measure
+     *            supplies diagram-coordinate dimensions for an object
+     * @param compute
+     *            computes positions for a snapshot and direction
+     * @param commandLabel
+     *            label shown in the editor's undo history
+     */
+    public LayeredDiagramLayout(Function<IDiagramModelObject, Dimension> measure,
+            BiFunction<Graph, Direction, Map<String, Position>> compute, String commandLabel) {
+        this(measure, compute, commandLabel, object -> {
+            throw new IllegalArgumentException("Nested objects are not supported by this layout");
+        });
+    }
+
+    LayeredDiagramLayout(Function<IDiagramModelObject, Dimension> measure,
+            BiFunction<Graph, Direction, Map<String, Position>> compute, String commandLabel,
+            Function<IDiagramModelObject, Rectangle> safeArea) {
         this.measure = java.util.Objects.requireNonNull(measure);
         this.compute = java.util.Objects.requireNonNull(compute);
+        this.commandLabel = java.util.Objects.requireNonNull(commandLabel);
+        this.safeArea = java.util.Objects.requireNonNull(safeArea);
     }
 
     /**
@@ -97,6 +125,24 @@ public final class LayeredDiagramLayout {
         if (requested.isEmpty()) {
             throw new IllegalArgumentException("The diagram has no objects to lay out");
         }
+        IDiagramModelContainer siblingContainer = diagram;
+        IDiagramModelObject parent = null;
+        Rectangle allowed = null;
+        if (requested.get(0) instanceof IDiagramModelObject first
+                && first.eContainer() instanceof IDiagramModelObject nestedParent
+                && nestedParent instanceof IDiagramModelContainer nestedContainer
+                && nestedParent.eContainer() == diagram) {
+            if (nestedParent instanceof ILockable locked && locked.isLocked()) {
+                throw new IllegalArgumentException("Locked containers cannot be laid out");
+            }
+            parent = nestedParent;
+            siblingContainer = nestedContainer;
+            Rectangle area = safeArea.apply(parent);
+            if (area == null) {
+                throw new IllegalArgumentException("Cannot prove a safe container area");
+            }
+            allowed = area.getCopy();
+        }
         List<IDiagramModelObject> objects = new ArrayList<>();
         Set<IDiagramModelObject> seen = new HashSet<>();
         Set<String> ids = new HashSet<>();
@@ -104,10 +150,10 @@ public final class LayeredDiagramLayout {
         int minX = Integer.MAX_VALUE;
         int minY = Integer.MAX_VALUE;
         for (Object item : requested) {
-            if (!(item instanceof IDiagramModelObject object) || object.eContainer() != diagram
-                    || !seen.add(object)) {
+            if (!(item instanceof IDiagramModelObject object)
+                    || object.eContainer() != siblingContainer || !seen.add(object)) {
                 throw new IllegalArgumentException(
-                        "Select distinct top-level diagram objects only");
+                        "Select distinct top-level diagram objects or siblings in one supported container");
             }
             if (object instanceof ILockable locked && locked.isLocked()) {
                 throw new IllegalArgumentException("Locked objects cannot be laid out");
@@ -146,18 +192,9 @@ public final class LayeredDiagramLayout {
             connections.addAll(object.getTargetConnections());
         }
         for (IDiagramModelConnection connection : connections) {
-            if (!seen.contains(connection.getSource()) || !seen.contains(connection.getTarget())) {
-                throw new IllegalArgumentException(
-                        "Connections crossing the selection are not supported");
+            if (seen.contains(connection.getSource()) && seen.contains(connection.getTarget())) {
+                edges.add(new Edge(connection.getSource().getId(), connection.getTarget().getId()));
             }
-            if (!connection.getBendpoints().isEmpty()
-                    || (connection instanceof ILockable locked && locked.isLocked())
-                    || !connection.getSourceConnections().isEmpty()
-                    || !connection.getTargetConnections().isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Locked, bent, or connected connections are not supported");
-            }
-            edges.add(new Edge(connection.getSource().getId(), connection.getTarget().getId()));
         }
 
         Map<String, Position> positions = compute.apply(new Graph(nodes, edges), direction);
@@ -194,13 +231,16 @@ public final class LayeredDiagramLayout {
             var rectangle = new LayoutRectangle((int) x, (int) y, (int) node.width(),
                     (int) node.height());
             rectangle.validateExtent();
+            if (allowed != null && !rectangle.within(allowed)) {
+                throw new IllegalArgumentException("The layout exceeds the safe container area");
+            }
             if (newBounds.stream().anyMatch(rectangle::overlaps)) {
                 throw new IllegalArgumentException("The layout would overlap selected objects");
             }
             newBounds.add(rectangle);
         }
         Map<IDiagramModelObject, Dimension> stationarySizes = new LinkedHashMap<>();
-        for (IDiagramModelObject stationary : diagram.getChildren()) {
+        for (IDiagramModelObject stationary : siblingContainer.getChildren()) {
             if (seen.contains(stationary)) {
                 continue;
             }
@@ -214,11 +254,17 @@ public final class LayeredDiagramLayout {
             var obstacle = new LayoutRectangle(bounds.getX(), bounds.getY(), size.width,
                     size.height);
             obstacle.validateExtent();
+            if (allowed != null && !obstacle.within(allowed)) {
+                throw new IllegalArgumentException(
+                        "A stationary object exceeds the safe container area");
+            }
             if (newBounds.stream().anyMatch(rectangle -> rectangle.overlaps(obstacle))) {
                 throw new IllegalArgumentException("The layout would overlap an unselected object");
             }
         }
-        return new Command("Layered layout") {
+        IDiagramModelObject safeParent = parent;
+        Rectangle originalArea = allowed;
+        return new Command(commandLabel) {
             private IDiagramModel undoSnapshot;
             private IDiagramModel redoSnapshot;
 
@@ -227,19 +273,32 @@ public final class LayeredDiagramLayout {
                 if (!EcoreUtil.equals(diagram, snapshot)) {
                     return false;
                 }
+                return sameMeasuredSizes() && sameSafeArea() && EcoreUtil.equals(diagram, snapshot);
+            }
+
+            private boolean sameMeasuredSizes() {
                 for (int i = 0; i < objects.size(); i++) {
-                    Dimension size = measure.apply(objects.get(i));
+                    Dimension size = remeasure(objects.get(i));
                     if (size == null || size.width != nodes.get(i).width()
                             || size.height != nodes.get(i).height()) {
                         return false;
                     }
                 }
                 for (var entry : stationarySizes.entrySet()) {
-                    if (!entry.getValue().equals(measure.apply(entry.getKey()))) {
+                    if (!entry.getValue().equals(remeasure(entry.getKey()))) {
                         return false;
                     }
                 }
-                return EcoreUtil.equals(diagram, snapshot);
+                return true;
+            }
+
+            private Dimension remeasure(IDiagramModelObject object) {
+                try {
+                    return measure.apply(object);
+                } catch (RuntimeException error) {
+                    throw new IllegalStateException("Cannot remeasure visual instance "
+                            + object.getId() + ": " + error.getMessage(), error);
+                }
             }
 
             @Override
@@ -256,7 +315,8 @@ public final class LayeredDiagramLayout {
 
             @Override
             public boolean canUndo() {
-                return undoSnapshot != null && EcoreUtil.equals(diagram, undoSnapshot);
+                return undoSnapshot != null && (safeParent == null || sameMeasuredSizes())
+                        && sameSafeArea() && EcoreUtil.equals(diagram, undoSnapshot);
             }
 
             @Override
@@ -274,7 +334,8 @@ public final class LayeredDiagramLayout {
 
             @Override
             public boolean canRedo() {
-                return redoSnapshot != null && EcoreUtil.equals(diagram, redoSnapshot);
+                return redoSnapshot != null && (safeParent == null || sameMeasuredSizes())
+                        && sameSafeArea() && EcoreUtil.equals(diagram, redoSnapshot);
             }
 
             @Override
@@ -291,7 +352,7 @@ public final class LayeredDiagramLayout {
             }
 
             private void apply(List<IBounds> bounds) {
-                CompoundCommand commands = new CompoundCommand("Layered layout");
+                CompoundCommand commands = new CompoundCommand(commandLabel);
                 for (int i = 0; i < objects.size(); i++) {
                     commands.add(new SetConstraintObjectCommand(objects.get(i),
                             bounds.get(i).getCopy()));
@@ -300,6 +361,18 @@ public final class LayeredDiagramLayout {
                     throw new IllegalStateException("The layout bounds cannot be applied");
                 }
                 commands.execute();
+            }
+
+            private boolean sameSafeArea() {
+                if (safeParent == null) {
+                    return true;
+                }
+                try {
+                    return originalArea.equals(safeArea.apply(safeParent));
+                } catch (RuntimeException error) {
+                    throw new IllegalStateException("Cannot inspect container " + safeParent.getId()
+                            + ": " + error.getMessage(), error);
+                }
             }
 
             private void runAtomically(Runnable operation) {
@@ -334,6 +407,11 @@ public final class LayeredDiagramLayout {
             return (long) x < (long) other.x + other.width && (long) other.x < (long) x + width
                     && (long) y < (long) other.y + other.height
                     && (long) other.y < (long) y + height;
+        }
+
+        private boolean within(Rectangle area) {
+            return x >= area.x && y >= area.y && (long) x + width <= (long) area.x + area.width
+                    && (long) y + height <= (long) area.y + area.height;
         }
     }
 }
