@@ -70,5 +70,8 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
   and installed-host behavior remain unverified.
 - The official portable Windows host archive was downloaded locally and its SHA-256 matched the
   release metadata. The host has not been launched or used to install the plugin.
+- An isolated OSGi resolver resolved the project bundles against the Windows host bundles plus five
+  missing dependencies; removing any one of the five caused resolution to fail. This was not an
+  installed-host or runtime-behavior test.
 - Connection router mode is diagram-wide. Manhattan routing ignores stored bendpoints, so the
   optional routing policy must avoid silently changing the appearance of unrelated connections.

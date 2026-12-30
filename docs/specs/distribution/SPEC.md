@@ -88,8 +88,12 @@ An Archi user can install the layout plugin and use it without manually assembli
 - The cached Xbase library is `2.44.0.v20260824-1228`, declares EPL-2.0, and requires Guava in the
   range `[33.6.0,34.0.0)`. The inspected official Windows host contains
   `com.google.guava_33.7.1.jre.jar`, whose version is within that range.
-- These manifest observations do not prove the full runtime dependency closure, OSGi resolution,
-  licensing compatibility, or behavior in an installed host. Verify those before packaging.
+- An isolated Equinox resolver loaded the official Windows host's installed bundle files, the three
+  locally built project bundles, and those five cached dependencies. All eight added bundles
+  resolved. Omitting any one of the five dependencies caused resolution to fail.
+- This resolver probe did not start the plugin or test installation. It does not prove runtime
+  behavior, complete packaging requirements, license compatibility, or resolution on the other
+  platforms. Verify those before packaging.
 
 ## 8. Test Strategy
 
