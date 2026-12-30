@@ -88,8 +88,9 @@ dependency inference may be incomplete. The required-checks job fails if any of 
 are skipped. To block merges, configure branch protection to require that job. CodeQL requires
 GitHub code scanning to be available and enabled.
 
-The initial host-slice run passed on Windows and Linux but failed on macOS during SWT test setup.
-The integration tests are not an installed-Archi end-to-end test.
+The macOS job also fails during SWT test setup on `macos-latest`; changing the runner label did not
+resolve the `Invalid thread access` error. The integration tests are not an installed-Archi
+end-to-end test.
 
 ## Installation
 

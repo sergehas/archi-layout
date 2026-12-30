@@ -60,8 +60,10 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
 - The flat layered host slice includes an approved demo model rejection test; these OSGi tests are
   not installed-host tests.
 - CI for the initial host slice passed on Windows and Linux but failed on macOS with an SWT
-  `Invalid thread access` error during UI test setup. It does not verify an installed Archi
-  application.
+  `Invalid thread access` error during UI test setup. The same setup error occurred on
+  `macos-latest` in
+  [run 52765795035](https://github.com/sergehas/archi-layout/actions/runs/52765795035). CI does not
+  verify an installed Archi application.
 - Archi 5.12.1 source contains diagram editor context-menu contributions, a GEF command stack,
   nested-bounds and bendpoint helpers, and an `.archiplugin` installer. Runtime dependency closure
   and installed-host behavior remain unverified.
