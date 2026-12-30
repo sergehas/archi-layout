@@ -8,11 +8,20 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
+    <scm>
+        <connection>scm:git:https://github.com/sergehas/archi-layout.git</connection>
+        <developerConnection>scm:git:https://github.com/sergehas/archi-layout.git</developerConnection>
+        <url>https://github.com/sergehas/archi-layout</url>
+        <tag>HEAD</tag>
+    </scm>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <tycho.version>5.0.4</tycho.version>
         <spotless.version>3.12.0</spotless.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <maven.release.plugin.version>3.3.1</maven.release.plugin.version>
+        <maven.scm.plugin.version>2.2.1</maven.scm.plugin.version>
     </properties>
 
     <modules>
@@ -85,6 +94,19 @@
                             <file>${maven.multiModuleProjectDirectory}/config/formatter/eclipse-java.xml</file>
                         </eclipse>
                     </java>
+                    <formats>
+                        <format>
+                            <includes>
+                                <include>.github/**/*.md</include>
+                                <include>docs/**/*.md</include>
+                                <include>README.md</include>
+                            </includes>
+                            <prettier>
+                                <prettierVersion>3.10.3</prettierVersion>
+                                <configFile>${maven.multiModuleProjectDirectory}/.prettierrc.json</configFile>
+                            </prettier>
+                        </format>
+                    </formats>
                 </configuration>
                 <executions>
                     <execution>
@@ -111,6 +133,46 @@
                         <file>${maven.multiModuleProjectDirectory}/target-platform/archi-5.12.1.target</file>
                     </target>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-release-plugin</artifactId>
+                <version>${maven.release.plugin.version}</version>
+                <configuration>
+                    <autoVersionSubmodules>true</autoVersionSubmodules>
+                    <tagNameFormat>v@{project.version}</tagNameFormat>
+                    <scmCommentPrefix>chore(release): </scmCommentPrefix>
+                    <pushChanges>false</pushChanges>
+                    <preparationGoals>
+                        org.eclipse.tycho:tycho-versions-plugin:${tycho.version}:update-eclipse-metadata
+                        org.apache.maven.plugins:maven-scm-plugin:${maven.scm.plugin.version}:add
+                        -Dincludes=layout-core/META-INF/MANIFEST.MF,layout-elk/META-INF/MANIFEST.MF,layout-tests/META-INF/MANIFEST.MF,layout-archi/META-INF/MANIFEST.MF,layout-archi-tests/META-INF/MANIFEST.MF
+                    </preparationGoals>
+                    <completionGoals>
+                        org.eclipse.tycho:tycho-versions-plugin:${tycho.version}:update-eclipse-metadata
+                        org.apache.maven.plugins:maven-scm-plugin:${maven.scm.plugin.version}:add
+                        -Dincludes=layout-core/META-INF/MANIFEST.MF,layout-elk/META-INF/MANIFEST.MF,layout-tests/META-INF/MANIFEST.MF,layout-archi/META-INF/MANIFEST.MF,layout-archi-tests/META-INF/MANIFEST.MF
+                    </completionGoals>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.maven.scm</groupId>
+                        <artifactId>maven-scm-provider-gitexe</artifactId>
+                        <version>${maven.scm.plugin.version}</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-scm-plugin</artifactId>
+                <version>${maven.scm.plugin.version}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.maven.scm</groupId>
+                        <artifactId>maven-scm-provider-gitexe</artifactId>
+                        <version>${maven.scm.plugin.version}</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
     </build>

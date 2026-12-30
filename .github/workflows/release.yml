@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  require-main:
+    name: Require main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow on main."
+          exit 1
+
+  checks:
+    needs: require-main
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    name: Version, tag, and publish
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
+        with:
+          maven-version: "3.10.3"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - name: Prepare Archi target platform
+        id: target
+        shell: pwsh
+        run: |
+          ./scripts/verify-archi.ps1
+          $site = Join-Path $env:GITHUB_WORKSPACE ".archi-deps" "archi" `
+            "com.archimatetool.editor.product" "site" "target" "repository"
+          $repository = [System.Uri]::new(
+            (Resolve-Path -LiteralPath $site).Path + [System.IO.Path]::DirectorySeparatorChar
+          ).AbsoluteUri
+          "repository=$repository" >> $env:GITHUB_OUTPUT
+      - name: Prepare release with Maven
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          ARCHI_REPOSITORY: ${{ steps.target.outputs.repository }}
+        run: |
+          case "$BUMP" in
+            patch) policy=default ;;
+            minor) policy=SemVerMinorRelease ;;
+            major) policy=SemVerMajorRelease ;;
+            *)
+              echo "::error::Unsupported version increment: $BUMP"
+              exit 1
+              ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mvn -B -ntp -Parchi \
+            "-Darchi.p2.repository=$ARCHI_REPOSITORY" \
+            -Dmaven.resolver.validation=mild \
+            -Dtycho.localArtifacts=ignore \
+            "-Darguments=-Parchi -Darchi.p2.repository=$ARCHI_REPOSITORY -Dmaven.resolver.validation=mild -Dtycho.localArtifacts=ignore" \
+            "-DprojectVersionPolicyId=$policy" \
+            -DpushChanges=false \
+            -Dresume=false \
+            org.apache.maven.plugins:maven-release-plugin:3.3.1:prepare
+          development_commit="$(git rev-parse HEAD)"
+          tag="$(sed -n 's/^scm.tag=//p' release.properties)"
+          version="${tag#v}"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+             [ "$tag" = "$version" ] ||
+             [ "$(git rev-parse "$tag^{commit}")" != "$(git rev-parse HEAD^)" ]; then
+            echo "::error::Maven Release Plugin did not create the expected release tag: $tag."
+            exit 1
+          fi
+          next="$(mvn -N -q org.apache.maven.plugins:maven-help-plugin:3.5.1:evaluate \
+            -Dexpression=project.version -DforceStdout)"
+          if [[ ! "$next" =~ ^[0-9]+\.[0-9]+\.[0-9]+-SNAPSHOT$ ]]; then
+            echo "::error::Unexpected next development version: $next."
+            exit 1
+          fi
+          for module in core elk tests archi archi-tests; do
+            manifest="layout-$module/META-INF/MANIFEST.MF"
+            git show "$tag:$manifest" | grep -Fxq "Bundle-Version: $version"
+            git show "$development_commit:$manifest" | grep -Fxq \
+              "Bundle-Version: ${next%-SNAPSHOT}.qualifier"
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "development_commit=$development_commit" >> "$GITHUB_OUTPUT"
+      - name: Build and verify the tagged release
+        id: verify
+        shell: pwsh
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git checkout --detach "$env:TAG"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not check out release tag $env:TAG"
+          }
+          ./scripts/verify-archi.ps1
+      - name: Package source
+        id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git archive --format=tar.gz --prefix="archi-layout-$VERSION/" \
+            -o "$RUNNER_TEMP/archi-layout-$VERSION-source.tar.gz" "$TAG"
+          for module in core elk archi; do
+            artifact="layout-$module/target/org.archilayout.$module-$VERSION.jar"
+            if [ ! -s "$artifact" ]; then
+              echo "::error::Missing release artifact: $artifact"
+              exit 1
+            fi
+          done
+      - name: Push version and tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          DEVELOPMENT_COMMIT: ${{ steps.version.outputs.development_commit }}
+        run: git push --atomic origin "$DEVELOPMENT_COMMIT:refs/heads/main" "refs/tags/$TAG"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" "$RUNNER_TEMP/archi-layout-$VERSION-source.tar.gz" \
+            "layout-core/target/org.archilayout.core-$VERSION.jar" \
+            "layout-elk/target/org.archilayout.elk-$VERSION.jar" \
+            "layout-archi/target/org.archilayout.archi-$VERSION.jar" \
+            --verify-tag --title "$TAG" --generate-notes
