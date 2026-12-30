@@ -1,0 +1,12 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Archi Layout Integration
+Bundle-SymbolicName: org.archilayout.archi
+Bundle-Version: 0.1.0.qualifier
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.archilayout.core,
+ org.archilayout.elk,
+ com.archimatetool.model;bundle-version="5.12.1",
+ com.archimatetool.editor;bundle-version="5.12.1"
+Export-Package: org.archilayout.archi
+
