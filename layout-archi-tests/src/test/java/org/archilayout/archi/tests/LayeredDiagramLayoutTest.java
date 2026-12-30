@@ -304,6 +304,87 @@ class LayeredDiagramLayoutTest {
     }
 
     @Test
+    void movesAutomaticallySizedSubtreesOnlyWhileMeasurementsRemainStable() {
+        var diagram = factory.createArchimateDiagramModel();
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(300, 40, -1, 150);
+        var child = object("child", 10, 10);
+        child.getBounds().setHeight(-1);
+        parent.getChildren().add(child);
+        var other = object("other", 30, 40);
+        diagram.getChildren().addAll(List.of(parent, other));
+        int[] childHeight = {40};
+        var layout = new LayeredDiagramLayout(item -> {
+            if (item == parent) {
+                return new Dimension(200, 150);
+            }
+            if (item == child) {
+                return new Dimension(80, childHeight[0]);
+            }
+            return new Dimension(80, 40);
+        }, (graph, direction) -> Map.of("parent", new Position(150, 0), "other",
+                new Position(0, 0)));
+        childHeight[0] = 145;
+        assertThrows(IllegalArgumentException.class, () -> layout.createCommand(diagram,
+                List.of(parent, other), Direction.LEFT_TO_RIGHT));
+        childHeight[0] = 40;
+        var unmeasurable = new LayeredDiagramLayout(
+                item -> item == child ? null : new Dimension(200, 150));
+        assertThrows(IllegalArgumentException.class, () -> unmeasurable.createCommand(diagram,
+                List.of(parent, other), Direction.LEFT_TO_RIGHT));
+        var command = layout.createCommand(diagram, List.of(parent, other),
+                Direction.LEFT_TO_RIGHT);
+
+        childHeight[0] = 45;
+        assertFalse(command.canExecute());
+        childHeight[0] = 40;
+        command.execute();
+        assertEquals(180, parent.getBounds().getX());
+        assertEquals(-1, parent.getBounds().getWidth());
+        assertEquals(-1, child.getBounds().getHeight());
+        childHeight[0] = 45;
+        assertFalse(command.canUndo());
+        childHeight[0] = 40;
+        command.undo();
+        assertEquals(300, parent.getBounds().getX());
+        childHeight[0] = 45;
+        assertFalse(command.canRedo());
+        childHeight[0] = 40;
+        command.redo();
+        assertEquals(180, parent.getBounds().getX());
+        assertEquals(-1, parent.getBounds().getWidth());
+        assertEquals(-1, child.getBounds().getHeight());
+    }
+
+    @Test
+    void rollsBackWhenAChildMeasurementChangesDuringContainerMovement() {
+        var diagram = factory.createArchimateDiagramModel();
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(300, 40, 200, 150);
+        var child = object("child", 10, 10);
+        child.getBounds().setHeight(-1);
+        parent.getChildren().add(child);
+        var other = object("other", 30, 40);
+        diagram.getChildren().addAll(List.of(parent, other));
+        var layout = new LayeredDiagramLayout(item -> {
+            if (item == child) {
+                return new Dimension(80, parent.getBounds().getX() == 300 ? 40 : 50);
+            }
+            return item == parent ? new Dimension(200, 150) : new Dimension(80, 40);
+        }, (graph, direction) -> Map.of("parent", new Position(150, 0), "other",
+                new Position(0, 0)));
+        var command = layout.createCommand(diagram, List.of(parent, other),
+                Direction.LEFT_TO_RIGHT);
+
+        assertThrows(IllegalStateException.class, command::execute);
+        assertEquals(300, parent.getBounds().getX());
+        assertEquals(30, other.getBounds().getX());
+        assertEquals(-1, child.getBounds().getHeight());
+    }
+
+    @Test
     void preservesUnselectedObjectsAndSharedSemanticElement() {
         var diagram = factory.createArchimateDiagramModel();
         var semantic = factory.createBusinessActor();

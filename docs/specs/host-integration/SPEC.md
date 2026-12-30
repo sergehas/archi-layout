@@ -82,11 +82,12 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   Require the live figure and content pane to match the model bounds with no insets. Keep all
   selected and stationary child rectangles inside that area; never resize the parent. Reject other
   nested selections and whole-diagram layouts containing nested objects.
-- An explicitly selected container may move with its descendants when the container and each
-  descendant have positive explicit dimensions, every child rectangle fits its parent, and no
-  descendant is locked. Selected descendants of a selected ancestor are not moved independently.
-  Connections within one selected subtree are not used as layout edges; links between selected
-  subtrees are mapped to their selected roots.
+- An explicitly selected container may move with its descendants when all dimensions are positive
+  after measurement, every child rectangle fits its parent, and no descendant is locked.
+  Automatically sized dimensions remain `-1` and their measurements must stay unchanged through
+  execution, undo, and redo. Selected descendants of a selected ancestor are not moved
+  independently. Connections within one selected subtree are not used as layout edges; links between
+  selected subtrees are mapped to their selected roots.
 - For future nested layout, preserve `-1` width and height independently. Allow Archi to grow or
   shrink automatic dimensions as child bounds change. When arranging a parent group, reserve at
   least the container's previous measured size for each automatic dimension. Explicit dimensions may

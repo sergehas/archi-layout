@@ -127,9 +127,10 @@ blocks the workflow token, configure `RELEASE_TOKEN` with the required bypass pe
 The repository contains host-independent grid, star and cluster layouts, ELK layered and spanning
 forest tree layouts, and an in-progress Archi integration. An initial diagram action offers all five
 modes for flat diagrams, selected siblings in a narrow class of rectangular groups, and explicitly
-selected containers with bounded, unlocked subtrees. It applies bounds through Archi's undo stack.
-General nesting, container resizing, and optional route recomputation are not supported yet. It
-preserves existing bendpoints by default and is not ready for general use.
+selected containers with bounded, unlocked subtrees. Automatic dimensions in those subtrees require
+stable figure measurements. It applies bounds through Archi's undo stack. General nesting, container
+resizing, and optional route recomputation are not supported yet. It preserves existing bendpoints
+by default and is not ready for general use.
 
 An installable distribution and installed-Archi end-to-end tests are not yet available. See the
 [feature roadmap](docs/specs/README.md) for progress and outstanding work.

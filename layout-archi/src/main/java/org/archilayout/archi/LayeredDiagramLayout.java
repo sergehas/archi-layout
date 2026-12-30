@@ -152,6 +152,7 @@ public final class LayeredDiagramLayout {
         Set<String> ids = new HashSet<>();
         List<Node> nodes = new ArrayList<>();
         Map<IDiagramModelObject, IDiagramModelObject> represented = new LinkedHashMap<>();
+        Map<IDiagramModelObject, Dimension> automaticSizes = new LinkedHashMap<>();
         int minX = Integer.MAX_VALUE;
         int minY = Integer.MAX_VALUE;
         for (Object item : requested) {
@@ -176,12 +177,12 @@ public final class LayeredDiagramLayout {
                 throw new IllegalArgumentException(
                         "Whole-diagram layout of nested objects is not supported");
             }
-            collectSubtree(object, object, represented);
             Dimension size = measure.apply(object);
             if (size == null) {
                 throw new IllegalArgumentException("Cannot measure object: " + object.getId());
             }
             Node node = new Node(object.getId(), size.width, size.height);
+            collectSubtree(object, object, represented, automaticSizes, size);
             if (!ids.add(node.id())) {
                 throw new IllegalArgumentException("Duplicate visual instance ID: " + node.id());
             }
@@ -282,7 +283,8 @@ public final class LayeredDiagramLayout {
                 if (!EcoreUtil.equals(diagram, snapshot)) {
                     return false;
                 }
-                return sameMeasuredSizes() && sameSafeArea() && EcoreUtil.equals(diagram, snapshot);
+                return sameMeasuredSizes() && sameAutomaticSizes() && sameSafeArea()
+                        && EcoreUtil.equals(diagram, snapshot);
             }
 
             private boolean sameMeasuredSizes() {
@@ -310,6 +312,21 @@ public final class LayeredDiagramLayout {
                 }
             }
 
+            private boolean sameAutomaticSizes() {
+                for (var entry : automaticSizes.entrySet()) {
+                    IBounds bounds = entry.getKey().getBounds();
+                    if (bounds == null) {
+                        return false;
+                    }
+                    Dimension measured = remeasure(entry.getKey());
+                    if (measured == null
+                            || !entry.getValue().equals(resolvedSize(bounds, measured))) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
             @Override
             public void execute() {
                 if (!canExecute()) {
@@ -318,6 +335,7 @@ public final class LayeredDiagramLayout {
                 }
                 runAtomically(() -> {
                     apply(layoutBounds);
+                    requireStableAutomaticSizes();
                     undoSnapshot = EcoreUtil.copy(diagram);
                 });
             }
@@ -325,7 +343,8 @@ public final class LayeredDiagramLayout {
             @Override
             public boolean canUndo() {
                 return undoSnapshot != null && (safeParent == null || sameMeasuredSizes())
-                        && sameSafeArea() && EcoreUtil.equals(diagram, undoSnapshot);
+                        && sameAutomaticSizes() && sameSafeArea()
+                        && EcoreUtil.equals(diagram, undoSnapshot);
             }
 
             @Override
@@ -336,6 +355,7 @@ public final class LayeredDiagramLayout {
                 }
                 runAtomically(() -> {
                     apply(originalBounds);
+                    requireStableAutomaticSizes();
                     redoSnapshot = EcoreUtil.copy(diagram);
                 });
                 undoSnapshot = null;
@@ -344,7 +364,8 @@ public final class LayeredDiagramLayout {
             @Override
             public boolean canRedo() {
                 return redoSnapshot != null && (safeParent == null || sameMeasuredSizes())
-                        && sameSafeArea() && EcoreUtil.equals(diagram, redoSnapshot);
+                        && sameAutomaticSizes() && sameSafeArea()
+                        && EcoreUtil.equals(diagram, redoSnapshot);
             }
 
             @Override
@@ -355,9 +376,17 @@ public final class LayeredDiagramLayout {
                 }
                 runAtomically(() -> {
                     apply(layoutBounds);
+                    requireStableAutomaticSizes();
                     undoSnapshot = EcoreUtil.copy(diagram);
                 });
                 redoSnapshot = null;
+            }
+
+            private void requireStableAutomaticSizes() {
+                if (!sameAutomaticSizes()) {
+                    throw new IllegalStateException(
+                            "An automatically sized object changed during layout");
+                }
             }
 
             private void apply(List<IBounds> bounds) {
@@ -426,32 +455,54 @@ public final class LayeredDiagramLayout {
         return result;
     }
 
-    private static void collectSubtree(IDiagramModelObject object, IDiagramModelObject root,
-            Map<IDiagramModelObject, IDiagramModelObject> represented) {
+    private void collectSubtree(IDiagramModelObject object, IDiagramModelObject root,
+            Map<IDiagramModelObject, IDiagramModelObject> represented,
+            Map<IDiagramModelObject, Dimension> automaticSizes, Dimension measured) {
         represented.put(object, root);
         if (!(object instanceof IDiagramModelContainer container)
                 || container.getChildren().isEmpty()) {
             return;
         }
         IBounds parent = object.getBounds();
-        if (parent == null || parent.getWidth() <= 0 || parent.getHeight() <= 0) {
-            throw new IllegalArgumentException(
-                    "Selected containers with children require explicit dimensions");
+        Dimension parentSize = resolvedSize(parent, measured);
+        if (parent.getWidth() == -1 || parent.getHeight() == -1) {
+            automaticSizes.put(object, parentSize);
         }
         for (IDiagramModelObject child : container.getChildren()) {
             IBounds bounds = child.getBounds();
             if (child instanceof ILockable locked && locked.isLocked()) {
                 throw new IllegalArgumentException("Locked descendants cannot be moved");
             }
-            if (bounds == null || bounds.getX() < 0 || bounds.getY() < 0 || bounds.getWidth() <= 0
-                    || bounds.getHeight() <= 0
-                    || (long) bounds.getX() + bounds.getWidth() > parent.getWidth()
-                    || (long) bounds.getY() + bounds.getHeight() > parent.getHeight()) {
+            if (bounds == null || bounds.getX() < 0 || bounds.getY() < 0 || bounds.getWidth() == 0
+                    || bounds.getHeight() == 0 || bounds.getWidth() < -1
+                    || bounds.getHeight() < -1) {
                 throw new IllegalArgumentException(
-                        "Selected container has a child outside its explicit bounds");
+                        "Selected container has a child with invalid bounds");
             }
-            collectSubtree(child, root, represented);
+            Dimension childSize;
+            if (bounds.getWidth() == -1 || bounds.getHeight() == -1) {
+                Dimension childMeasurement = measure.apply(child);
+                if (childMeasurement == null) {
+                    throw new IllegalArgumentException("Cannot measure object: " + child.getId());
+                }
+                childSize = resolvedSize(bounds, childMeasurement);
+                automaticSizes.put(child, childSize);
+            } else {
+                childSize = new Dimension(bounds.getWidth(), bounds.getHeight());
+            }
+            if (childSize.width <= 0 || childSize.height <= 0
+                    || (long) bounds.getX() + childSize.width > parentSize.width
+                    || (long) bounds.getY() + childSize.height > parentSize.height) {
+                throw new IllegalArgumentException(
+                        "Selected container has a child outside its measured bounds");
+            }
+            collectSubtree(child, root, represented, automaticSizes, childSize);
         }
+    }
+
+    private static Dimension resolvedSize(IBounds bounds, Dimension measured) {
+        return new Dimension(bounds.getWidth() == -1 ? measured.width : bounds.getWidth(),
+                bounds.getHeight() == -1 ? measured.height : bounds.getHeight());
     }
 
     private record LayoutRectangle(int x, int y, int width, int height) {

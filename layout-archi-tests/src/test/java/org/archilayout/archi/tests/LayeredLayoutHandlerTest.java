@@ -161,6 +161,37 @@ class LayeredLayoutHandlerTest {
     }
 
     @Test
+    void measuresAutomaticallySizedSelectedSubtreesThroughWorkbenchHandler() throws Exception {
+        var parent = factory.createDiagramModelGroup();
+        parent.setId("parent");
+        parent.setBounds(300, 40, -1, 150);
+        var child = object("child", 10, 10);
+        child.getBounds().setHeight(-1);
+        parent.getChildren().add(child);
+        var other = object("other", 30, 40);
+        diagram.getChildren().addAll(List.of(parent, other));
+        var parentFigure = new Figure();
+        parentFigure.setBounds(new Rectangle(300, 40, 200, 150));
+        registry.put(parent, groupPart(parentFigure));
+        var childFigure = new Figure();
+        childFigure.setBounds(new Rectangle(10, 10, 80, 40));
+        registry.put(child, groupPart(childFigure));
+        selection = new StructuredSelection(List.of(parent, child, other));
+        choice = 2;
+
+        handler().execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        assertEquals(-1, parent.getBounds().getWidth());
+        assertEquals(-1, child.getBounds().getHeight());
+        stack.undo();
+        assertEquals(300, parent.getBounds().getX());
+        assertEquals(-1, parent.getBounds().getWidth());
+        assertEquals(-1, child.getBounds().getHeight());
+    }
+
+    @Test
     void appliesEachAlgorithmWithDirectionAndSpacingAsOneUndoableCommand() throws Exception {
         var first = object("first", 30, 40);
         var second = object("second", 300, 400);

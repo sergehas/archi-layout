@@ -55,10 +55,11 @@ A diagram author can safely arrange nested content and optionally recompute its 
 - Use visual-instance IDs and preserve all semantic relationships and connection endpoints.
 - A selected container moves its unselected descendants as part of the container, without
   independently rearranging them.
-- The current explicit-selection slice permits this only when all subtree dimensions are positive
-  and explicit, every child rectangle fits its parent, and no descendant is locked. It maps
-  connections between selected subtrees to their selected roots. It does not arrange those children
-  or resize containers.
+- The current explicit-selection slice permits this only when all measured subtree dimensions are
+  positive, every child rectangle fits its parent, and no descendant is locked. Automatic dimensions
+  remain `-1` and require stable measurements through execution, undo, and redo. It maps connections
+  between selected subtrees to their selected roots. It does not arrange those children or resize
+  containers.
 - Connections between selected and unselected objects require an explicit boundary policy; do not
   move an unselected endpoint.
 - Diagram router choice and handling of connection-to-connection endpoints must be resolved before
