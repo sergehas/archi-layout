@@ -88,6 +88,11 @@ A diagram author can safely arrange nested content and optionally recompute its 
 - Draw2D's graph `ShortestPathRouter` routed a prototype around a rectangular obstacle, but returned
   diagonal segments. It does not by itself satisfy the candidate orthogonal routing policy, and
   self-loops, parallel edges, boundary endpoints, and host anchor conversion remain unverified.
+- The host-independent orthogonal router finds shortest paths around rectangle interiors, with
+  caller-supplied obstacle clearance. It rejects coincident endpoints and routing grids over 262,144
+  points. Tests include 100 seeded comparisons against an independent unit-grid search. This is a
+  geometry component, not connection routing in Archi: anchor selection, conversion to relative
+  bendpoints, affected-connection policy, undo/redo, and installed-host rendering remain unverified.
 - In a Windows host-test probe, a validated group label exposed text fragments through `TextFlow`.
   The figure's layout-validity check is protected, so the presence of fragments alone does not prove
   that their coordinates are current. A detached-figure pixel comparison passed for one top-label

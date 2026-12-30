@@ -52,7 +52,7 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
 ## Verification evidence
 
 - `pwsh -NoProfile -File scripts\verify-archi.ps1` passed locally with JDK 21 after putting the
-  directory containing both Node.js and npm first on `PATH`: 28 pure-layout and 84 host OSGi tests
+  directory containing both Node.js and npm first on `PATH`: 33 pure-layout and 84 host OSGi tests
   passed, along with the 90% branch and method coverage checks per Java source file.
 - The all-mode configuration dialog was tested in the host OSGi runtime, not an installed Archi
   application.
@@ -75,3 +75,5 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
   installed-host or runtime-behavior test.
 - Connection router mode is diagram-wide. Manhattan routing ignores stored bendpoints, so the
   optional routing policy must avoid silently changing the appearance of unrelated connections.
+- A host-independent orthogonal geometry component is tested, but is not yet connected to the Archi
+  command or exposed in the dialog.
