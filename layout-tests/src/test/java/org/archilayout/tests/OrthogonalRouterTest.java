@@ -17,6 +17,99 @@ import org.junit.jupiter.api.Test;
 
 class OrthogonalRouterTest {
     @Test
+    void routesBetweenRectangularPortsWithClearance() {
+        var path = new OrthogonalRouter().routeBetween(new Obstacle(0, 0, 10, 10),
+                new Obstacle(40, 0, 50, 10), List.of(), 2);
+
+        assertEquals(
+                List.of(new Point(10, 5), new Point(12, 5), new Point(38, 5), new Point(40, 5)),
+                path);
+    }
+
+    @Test
+    void routesBetweenPortsOnAllFourSides() {
+        var router = new OrthogonalRouter();
+        var source = new Obstacle(0, 0, 10, 10);
+        assertEquals(new Point(0, 5), router
+                .routeBetween(source, new Obstacle(-40, 0, -30, 10), List.of(), 2).getFirst());
+        assertEquals(new Point(10, 5),
+                router.routeBetween(source, new Obstacle(40, 0, 50, 10), List.of(), 2).getFirst());
+        assertEquals(new Point(5, 0), router
+                .routeBetween(source, new Obstacle(0, -40, 10, -30), List.of(), 2).getFirst());
+        assertEquals(new Point(5, 10),
+                router.routeBetween(source, new Obstacle(0, 40, 10, 50), List.of(), 2).getFirst());
+    }
+
+    @Test
+    void joinsPortsWhenClearanceBoundariesTouch() {
+        assertEquals(List.of(new Point(10, 5), new Point(12, 5), new Point(14, 5)),
+                new OrthogonalRouter().routeBetween(new Obstacle(0, 0, 10, 10),
+                        new Obstacle(14, 0, 24, 10), List.of(), 2));
+    }
+
+    @Test
+    void leavesNodeFacesPerpendicularlyAndAvoidsExpandedObstacles() {
+        var source = new Obstacle(0, 0, 10, 10);
+        var target = new Obstacle(40, 0, 50, 10);
+        var obstacle = new Obstacle(20, -5, 30, 15);
+        var path = new OrthogonalRouter().routeBetween(source, target, List.of(obstacle), 2);
+        var expanded = List.of(new Obstacle(-2, -2, 12, 12), new Obstacle(38, -2, 52, 12),
+                new Obstacle(18, -7, 32, 17));
+        assertTrue(path.size() >= 4);
+        for (int i = 1; i < path.size(); i++) {
+            Point from = path.get(i - 1);
+            Point to = path.get(i);
+            assertTrue(from.x() == to.x() || from.y() == to.y());
+            int dx = Integer.compare(to.x(), from.x());
+            int dy = Integer.compare(to.y(), from.y());
+            Point current = from;
+            while (!current.equals(to)) {
+                var next = new Point(current.x() + dx, current.y() + dy);
+                for (int j = 0; j < expanded.size(); j++) {
+                    if ((i == 1 && j == 0) || (i == path.size() - 1 && j == 1)) {
+                        continue;
+                    }
+                    assertTrue(clearStep(current, next, List.of(expanded.get(j))));
+                }
+                current = next;
+            }
+        }
+        Point start = path.getFirst();
+        Point next = path.get(1);
+        assertTrue((start.x() == 0 && next.x() == -2 && start.y() == next.y())
+                || (start.x() == 10 && next.x() == 12 && start.y() == next.y())
+                || (start.y() == 0 && next.y() == -2 && start.x() == next.x())
+                || (start.y() == 10 && next.y() == 12 && start.x() == next.x()));
+        assertEquals(path,
+                new OrthogonalRouter().routeBetween(source, target, List.of(obstacle), 2));
+    }
+
+    @Test
+    void rejectsUnroutablePortsInvalidInputsAndClearanceOverflow() {
+        var router = new OrthogonalRouter();
+        var source = new Obstacle(0, 0, 4, 4);
+        var target = new Obstacle(40, 0, 44, 4);
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(null, target, List.of(), 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(source, null, List.of(), 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(source, target, null, 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(source, target, List.of(), 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(source, source, List.of(), 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(source, target, Arrays.asList((Obstacle) null), 1));
+        assertThrows(IllegalArgumentException.class, () -> router
+                .routeBetween(new Obstacle(Integer.MIN_VALUE, 0, 0, 1), target, List.of(), 1));
+        var ring = List.of(new Obstacle(-5, -5, 9, -4), new Obstacle(-5, 8, 9, 9),
+                new Obstacle(-5, -5, -4, 9), new Obstacle(8, -5, 9, 9));
+        assertThrows(IllegalArgumentException.class,
+                () -> router.routeBetween(source, target, ring, 1));
+    }
+
+    @Test
     void routesAroundAnObstacleWithoutDiagonalSegments() {
         var path = new OrthogonalRouter().route(new Point(0, 0), new Point(20, 0),
                 List.of(new Obstacle(8, -3, 12, 3)));

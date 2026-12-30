@@ -93,6 +93,11 @@ A diagram author can safely arrange nested content and optionally recompute its 
   points. Tests include 100 seeded comparisons against an independent unit-grid search. This is a
   geometry component, not connection routing in Archi: anchor selection, conversion to relative
   bendpoints, affected-connection policy, undo/redo, and installed-host rendering remain unverified.
+- Rectangular routing candidates now use side midpoints and perpendicular exit segments, expand
+  obstacles by a specified clearance, and reject overlapping nodes or unsupported geometry. A
+  detached Draw2D test converted one computed obstacle-avoiding route to Archi relative bendpoints
+  at 50%, 100%, and 200% zoom. This does not verify actual Archi figure types, arbitrary anchor
+  shapes, installed-host rendering, or atomic integration with a layout command.
 - In an OSGi test with detached Draw2D rectangular figures, Archi's relative-bendpoint helper
   reproduced two planned bendpoints at 50%, 100%, and 200% zoom. Anchor coordinates varied by up to
   two diagram units; at 200% the endpoints differed by one unit from the adjoining horizontal

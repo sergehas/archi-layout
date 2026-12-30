@@ -10,7 +10,8 @@ import java.util.TreeSet;
 
 /**
  * Computes shortest orthogonal paths around rectangular obstacles. This class
- * does not choose connection anchors or convert paths to host bendpoints.
+ * Side ports are geometric candidates, not verified host connection anchors.
+ * This class does not convert paths to host bendpoints.
  */
 public final class OrthogonalRouter {
     private static final int MAX_GRID_POINTS = 262_144;
@@ -46,6 +47,78 @@ public final class OrthogonalRouter {
                 throw new IllegalArgumentException("Obstacle bounds must have positive area");
             }
         }
+    }
+
+    /**
+     * Routes between the midpoints of rectangular node sides. Each end leaves its
+     * node perpendicularly for at least the requested clearance. Other rectangles
+     * are expanded by that clearance.
+     *
+     * @param source
+     *            source rectangle
+     * @param target
+     *            target rectangle
+     * @param obstacles
+     *            other rectangles
+     * @param clearance
+     *            positive distance outside each rectangle
+     * @return immutable path from a source boundary to a target boundary
+     * @throws IllegalArgumentException
+     *             if geometry is invalid, no path exists, or the routing grid is
+     *             too large
+     */
+    public List<Point> routeBetween(Obstacle source, Obstacle target, List<Obstacle> obstacles,
+            int clearance) {
+        if (source == null || target == null || obstacles == null || clearance <= 0
+                || overlaps(source, target)) {
+            throw new IllegalArgumentException(
+                    "Distinct nonoverlapping nodes and positive clearance are required");
+        }
+        Obstacle expandedSource = expand(source, clearance);
+        Obstacle expandedTarget = expand(target, clearance);
+        var expanded = new ArrayList<Obstacle>();
+        expanded.add(expandedSource);
+        expanded.add(expandedTarget);
+        for (Obstacle obstacle : obstacles) {
+            if (obstacle == null) {
+                throw new IllegalArgumentException("An obstacle is missing");
+            }
+            expanded.add(expand(obstacle, clearance));
+        }
+        List<Point> best = null;
+        long bestLength = Long.MAX_VALUE;
+        List<Port> targetPorts = ports(target, expandedTarget);
+        for (Port start : ports(source, expandedSource)) {
+            if (!clearStub(start, expanded, 0)) {
+                continue;
+            }
+            for (Port end : targetPorts) {
+                if (!clearStub(end, expanded, 1)) {
+                    continue;
+                }
+                List<Point> middle;
+                try {
+                    middle = start.exit().equals(end.exit())
+                            ? List.of(start.exit())
+                            : route(start.exit(), end.exit(), expanded);
+                } catch (NoRouteException noRoute) {
+                    continue;
+                }
+                var candidate = new ArrayList<Point>();
+                candidate.add(start.boundary());
+                candidate.addAll(middle);
+                candidate.add(end.boundary());
+                long length = length(candidate);
+                if (length < bestLength) {
+                    best = List.copyOf(candidate);
+                    bestLength = length;
+                }
+            }
+        }
+        if (best == null) {
+            throw new IllegalArgumentException("No route connects the rectangular ports");
+        }
+        return best;
     }
 
     /**
@@ -131,7 +204,53 @@ public final class OrthogonalRouter {
                         queue);
             }
         }
-        throw new IllegalArgumentException("No orthogonal route avoids the obstacles");
+        throw new NoRouteException();
+    }
+
+    private static boolean overlaps(Obstacle a, Obstacle b) {
+        return a.left() < b.right() && b.left() < a.right() && a.top() < b.bottom()
+                && b.top() < a.bottom();
+    }
+
+    private static Obstacle expand(Obstacle obstacle, int clearance) {
+        long left = (long) obstacle.left() - clearance;
+        long top = (long) obstacle.top() - clearance;
+        long right = (long) obstacle.right() + clearance;
+        long bottom = (long) obstacle.bottom() + clearance;
+        if (left < Integer.MIN_VALUE || top < Integer.MIN_VALUE || right > Integer.MAX_VALUE
+                || bottom > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Obstacle clearance exceeds diagram coordinates");
+        }
+        return new Obstacle((int) left, (int) top, (int) right, (int) bottom);
+    }
+
+    private static List<Port> ports(Obstacle original, Obstacle expanded) {
+        int x = (int) ((long) original.left() + ((long) original.right() - original.left()) / 2);
+        int y = (int) ((long) original.top() + ((long) original.bottom() - original.top()) / 2);
+        return List.of(new Port(new Point(original.left(), y), new Point(expanded.left(), y)),
+                new Port(new Point(original.right(), y), new Point(expanded.right(), y)),
+                new Port(new Point(x, original.top()), new Point(x, expanded.top())),
+                new Port(new Point(x, original.bottom()), new Point(x, expanded.bottom())));
+    }
+
+    private static boolean clearStub(Port port, List<Obstacle> obstacles, int own) {
+        for (int i = 0; i < obstacles.size(); i++) {
+            if (i != own && (inside(port.exit(), obstacles.get(i))
+                    || intersectsInterior(port.boundary(), port.exit(), obstacles.get(i)))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static long length(List<Point> path) {
+        long length = 0;
+        for (int i = 1; i < path.size(); i++) {
+            Point from = path.get(i - 1);
+            Point to = path.get(i);
+            length += Math.abs((long) from.x() - to.x()) + Math.abs((long) from.y() - to.y());
+        }
+        return length;
     }
 
     private static void visit(Candidate current, int next, int width, List<Integer> x,
@@ -193,5 +312,16 @@ public final class OrthogonalRouter {
     }
 
     private record Candidate(int index, long distance) {
+    }
+
+    private record Port(Point boundary, Point exit) {
+    }
+
+    private static final class NoRouteException extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
+
+        private NoRouteException() {
+            super("No orthogonal route avoids the obstacles");
+        }
     }
 }
