@@ -81,6 +81,16 @@ An Archi user can install the layout plugin and use it without manually assembli
 - The [installation notes](../../../README.md#installation) describe the source-verified menu path,
   but they are not evidence of an installed-host test.
 
+### Preliminary dependency inventory
+
+- The cached ELK graph, core, common algorithms, and layered algorithms bundles are version `0.12.2`
+  and declare EPL-2.0. Layered requires the other three bundles, Guava, EMF, and Xbase.
+- The cached Xbase library is `2.44.0.v20260824-1228`, declares EPL-2.0, and requires Guava in the
+  range `[33.6.0,34.0.0)`. The inspected official Windows host contains
+  `com.google.guava_33.7.1.jre.jar`, whose version is within that range.
+- These manifest observations do not prove the full runtime dependency closure, OSGi resolution,
+  licensing compatibility, or behavior in an installed host. Verify those before packaging.
+
 ## 8. Test Strategy
 
 - Unit or pure layout tests: retain the existing graph and algorithm tests.
