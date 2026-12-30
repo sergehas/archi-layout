@@ -52,7 +52,7 @@ tree, grid, star, and cluster calculations and the flat host slice can be develo
 ## Verification evidence
 
 - `pwsh -NoProfile -File scripts\verify-archi.ps1` passed locally with JDK 21 after putting the
-  directory containing both Node.js and npm first on `PATH`: 33 pure-layout and 84 host OSGi tests
+  directory containing both Node.js and npm first on `PATH`: 33 pure-layout and 85 host OSGi tests
   passed, along with the 90% branch and method coverage checks per Java source file.
 - The all-mode configuration dialog was tested in the host OSGi runtime, not an installed Archi
   application.
