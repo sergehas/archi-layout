@@ -1,0 +1,780 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd"
+       identifier="model_order_management_demo">
+  <name xml:lang="en">Order Management Demo</name>
+  <documentation xml:lang="en">Demonstration ArchiMate 3.1 model of an Order Management application. Covers the business, application, technology (AWS three-tier, two availability zones), implementation and migration, and motivation layers, plus an architecture principles view.</documentation>
+  <metadata>
+    <schema>ArchiMate Model Exchange File Format</schema>
+    <schemaversion>3.1</schemaversion>
+  </metadata>
+
+  <elements>
+    <!-- ===================== Business layer ===================== -->
+    <element identifier="el_biz_customer" xsi:type="BusinessActor">
+      <name xml:lang="en">Customer</name>
+      <documentation>External party that places and tracks orders.</documentation>
+    </element>
+    <element identifier="el_biz_sales_agent" xsi:type="BusinessActor">
+      <name xml:lang="en">Sales Agent</name>
+    </element>
+    <element identifier="el_biz_warehouse_op" xsi:type="BusinessActor">
+      <name xml:lang="en">Warehouse Operator</name>
+    </element>
+    <element identifier="el_biz_role_order_manager" xsi:type="BusinessRole">
+      <name xml:lang="en">Order Manager</name>
+    </element>
+    <element identifier="el_biz_if_web" xsi:type="BusinessInterface">
+      <name xml:lang="en">Web Order Channel</name>
+    </element>
+    <element identifier="el_biz_if_callcenter" xsi:type="BusinessInterface">
+      <name xml:lang="en">Call Centre Channel</name>
+    </element>
+    <element identifier="el_biz_svc_order_mgmt" xsi:type="BusinessService">
+      <name xml:lang="en">Order Management Service</name>
+    </element>
+    <element identifier="el_biz_svc_delivery" xsi:type="BusinessService">
+      <name xml:lang="en">Delivery Service</name>
+    </element>
+    <element identifier="el_biz_proc_order_to_cash" xsi:type="BusinessProcess">
+      <name xml:lang="en">Order-to-Cash</name>
+      <documentation>End-to-end process from order capture to payment settlement.</documentation>
+    </element>
+    <element identifier="el_biz_proc_place_order" xsi:type="BusinessProcess">
+      <name xml:lang="en">Place Order</name>
+    </element>
+    <element identifier="el_biz_proc_validate_order" xsi:type="BusinessProcess">
+      <name xml:lang="en">Validate Order</name>
+    </element>
+    <element identifier="el_biz_proc_fulfil_order" xsi:type="BusinessProcess">
+      <name xml:lang="en">Fulfil Order</name>
+    </element>
+    <element identifier="el_biz_proc_invoice_payment" xsi:type="BusinessProcess">
+      <name xml:lang="en">Invoice and Payment</name>
+    </element>
+    <element identifier="el_biz_obj_order" xsi:type="BusinessObject">
+      <name xml:lang="en">Order</name>
+    </element>
+    <element identifier="el_biz_obj_customer_file" xsi:type="BusinessObject">
+      <name xml:lang="en">Customer File</name>
+    </element>
+    <element identifier="el_biz_obj_invoice" xsi:type="BusinessObject">
+      <name xml:lang="en">Invoice</name>
+    </element>
+    <element identifier="el_biz_obj_product_catalogue" xsi:type="BusinessObject">
+      <name xml:lang="en">Product Catalogue</name>
+    </element>
+
+    <!-- ===================== Application layer ===================== -->
+    <element identifier="el_app_portal" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Customer Order Portal</name>
+    </element>
+    <element identifier="el_app_oms" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Order Management System</name>
+    </element>
+    <element identifier="el_app_inventory" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Inventory Service</name>
+    </element>
+    <element identifier="el_app_payment_adapter" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Payment Gateway Adapter</name>
+    </element>
+    <element identifier="el_app_notification" xsi:type="ApplicationComponent">
+      <name xml:lang="en">Notification Service</name>
+    </element>
+    <element identifier="el_app_crm" xsi:type="ApplicationComponent">
+      <name xml:lang="en">CRM System</name>
+    </element>
+    <element identifier="el_app_func_order_processing" xsi:type="ApplicationFunction">
+      <name xml:lang="en">Order Processing</name>
+    </element>
+    <element identifier="el_app_if_order_api" xsi:type="ApplicationInterface">
+      <name xml:lang="en">Order REST API</name>
+    </element>
+    <element identifier="el_app_svc_order_capture" xsi:type="ApplicationService">
+      <name xml:lang="en">Order Capture Service</name>
+    </element>
+    <element identifier="el_app_svc_order_tracking" xsi:type="ApplicationService">
+      <name xml:lang="en">Order Tracking Service</name>
+    </element>
+    <element identifier="el_app_svc_stock_check" xsi:type="ApplicationService">
+      <name xml:lang="en">Stock Availability Service</name>
+    </element>
+    <element identifier="el_app_svc_payment" xsi:type="ApplicationService">
+      <name xml:lang="en">Payment Processing Service</name>
+    </element>
+    <element identifier="el_app_svc_notify" xsi:type="ApplicationService">
+      <name xml:lang="en">Customer Notification Service</name>
+    </element>
+    <element identifier="el_data_order" xsi:type="DataObject">
+      <name xml:lang="en">Order Record</name>
+    </element>
+    <element identifier="el_data_customer" xsi:type="DataObject">
+      <name xml:lang="en">Customer Record</name>
+    </element>
+    <element identifier="el_data_stock" xsi:type="DataObject">
+      <name xml:lang="en">Stock Level</name>
+    </element>
+    <element identifier="el_data_invoice" xsi:type="DataObject">
+      <name xml:lang="en">Invoice Record</name>
+    </element>
+
+    <!-- ===================== Technology layer (AWS) ===================== -->
+    <element identifier="el_tech_cdn" xsi:type="Node">
+      <name xml:lang="en">CloudFront CDN</name>
+    </element>
+    <element identifier="el_tech_region" xsi:type="Node">
+      <name xml:lang="en">AWS Region eu-west-1</name>
+    </element>
+    <element identifier="el_tech_vpc" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Production VPC 10.0.0.0/16</name>
+    </element>
+    <element identifier="el_tech_alb" xsi:type="Node">
+      <name xml:lang="en">Application Load Balancer</name>
+    </element>
+    <element identifier="el_tech_az_a" xsi:type="Node">
+      <name xml:lang="en">Availability Zone A</name>
+    </element>
+    <element identifier="el_tech_az_b" xsi:type="Node">
+      <name xml:lang="en">Availability Zone B</name>
+    </element>
+    <element identifier="el_tech_subnet_pub_a" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Public Subnet 10.0.1.0/24</name>
+    </element>
+    <element identifier="el_tech_subnet_app_a" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Private App Subnet 10.0.2.0/24</name>
+    </element>
+    <element identifier="el_tech_subnet_data_a" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Private Data Subnet 10.0.3.0/24</name>
+    </element>
+    <element identifier="el_tech_subnet_pub_b" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Public Subnet 10.0.11.0/24</name>
+    </element>
+    <element identifier="el_tech_subnet_app_b" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Private App Subnet 10.0.12.0/24</name>
+    </element>
+    <element identifier="el_tech_subnet_data_b" xsi:type="CommunicationNetwork">
+      <name xml:lang="en">Private Data Subnet 10.0.13.0/24</name>
+    </element>
+    <element identifier="el_tech_web_a" xsi:type="Node">
+      <name xml:lang="en">Web Tier EC2 (AZ A)</name>
+    </element>
+    <element identifier="el_tech_web_b" xsi:type="Node">
+      <name xml:lang="en">Web Tier EC2 (AZ B)</name>
+    </element>
+    <element identifier="el_tech_app_a" xsi:type="Node">
+      <name xml:lang="en">App Tier EC2 (AZ A)</name>
+    </element>
+    <element identifier="el_tech_app_b" xsi:type="Node">
+      <name xml:lang="en">App Tier EC2 (AZ B)</name>
+    </element>
+    <element identifier="el_tech_db_primary" xsi:type="Node">
+      <name xml:lang="en">RDS Primary (AZ A)</name>
+    </element>
+    <element identifier="el_tech_db_standby" xsi:type="Node">
+      <name xml:lang="en">RDS Standby (AZ B)</name>
+    </element>
+    <element identifier="el_tech_comm_replication" xsi:type="Path">
+      <name xml:lang="en">Synchronous Multi-AZ Replication</name>
+    </element>
+    <element identifier="el_tech_sw_nginx" xsi:type="SystemSoftware">
+      <name xml:lang="en">NGINX Web Server</name>
+    </element>
+    <element identifier="el_tech_sw_jvm" xsi:type="SystemSoftware">
+      <name xml:lang="en">Java Runtime (Spring Boot)</name>
+    </element>
+    <element identifier="el_tech_sw_postgres" xsi:type="SystemSoftware">
+      <name xml:lang="en">PostgreSQL Engine</name>
+    </element>
+    <element identifier="el_tech_svc_compute" xsi:type="TechnologyService">
+      <name xml:lang="en">Elastic Compute Service</name>
+    </element>
+    <element identifier="el_tech_svc_db" xsi:type="TechnologyService">
+      <name xml:lang="en">Managed Relational Database Service</name>
+    </element>
+    <element identifier="el_tech_svc_storage" xsi:type="TechnologyService">
+      <name xml:lang="en">Object Storage Service (S3)</name>
+    </element>
+    <element identifier="el_tech_if_https" xsi:type="TechnologyInterface">
+      <name xml:lang="en">HTTPS Endpoint (443)</name>
+    </element>
+    <element identifier="el_tech_artifact_oms" xsi:type="Artifact">
+      <name xml:lang="en">oms-app.jar</name>
+    </element>
+    <element identifier="el_tech_artifact_portal" xsi:type="Artifact">
+      <name xml:lang="en">portal-web bundle</name>
+    </element>
+
+    <!-- ===================== Implementation and migration ===================== -->
+    <element identifier="el_impl_plateau_as_is" xsi:type="Plateau">
+      <name xml:lang="en">Plateau 0 - Legacy Order Platform</name>
+    </element>
+    <element identifier="el_impl_plateau_transition" xsi:type="Plateau">
+      <name xml:lang="en">Plateau 1 - Transition (Dual Run)</name>
+    </element>
+    <element identifier="el_impl_plateau_target" xsi:type="Plateau">
+      <name xml:lang="en">Plateau 2 - Target AWS Platform</name>
+    </element>
+    <element identifier="el_impl_gap_resilience" xsi:type="Gap">
+      <name xml:lang="en">Gap - No Multi-AZ Resilience</name>
+    </element>
+    <element identifier="el_impl_gap_stock_visibility" xsi:type="Gap">
+      <name xml:lang="en">Gap - No Real-Time Stock Visibility</name>
+    </element>
+    <element identifier="el_impl_wp_mobilise" xsi:type="WorkPackage">
+      <name xml:lang="en">WP1 Mobilisation</name>
+    </element>
+    <element identifier="el_impl_wp_infra" xsi:type="WorkPackage">
+      <name xml:lang="en">WP2 Provision AWS Infrastructure</name>
+    </element>
+    <element identifier="el_impl_wp_build_app" xsi:type="WorkPackage">
+      <name xml:lang="en">WP3 Build Order Application</name>
+    </element>
+    <element identifier="el_impl_wp_data" xsi:type="WorkPackage">
+      <name xml:lang="en">WP4 Data Migration</name>
+    </element>
+    <element identifier="el_impl_wp_cutover" xsi:type="WorkPackage">
+      <name xml:lang="en">WP5 Cutover and Hypercare</name>
+    </element>
+    <element identifier="el_impl_del_landing_zone" xsi:type="Deliverable">
+      <name xml:lang="en">AWS Landing Zone</name>
+    </element>
+    <element identifier="el_impl_del_infra_iac" xsi:type="Deliverable">
+      <name xml:lang="en">Infrastructure as Code Baseline</name>
+    </element>
+    <element identifier="el_impl_del_oms_release" xsi:type="Deliverable">
+      <name xml:lang="en">OMS Release 1.0</name>
+    </element>
+    <element identifier="el_impl_del_migrated_data" xsi:type="Deliverable">
+      <name xml:lang="en">Migrated Order Data Set</name>
+    </element>
+    <element identifier="el_impl_del_runbook" xsi:type="Deliverable">
+      <name xml:lang="en">Cutover Runbook</name>
+    </element>
+
+    <!-- ===================== Motivation ===================== -->
+    <element identifier="el_mot_stk_coo" xsi:type="Stakeholder">
+      <name xml:lang="en">Chief Operating Officer</name>
+    </element>
+    <element identifier="el_mot_stk_customer" xsi:type="Stakeholder">
+      <name xml:lang="en">Customer</name>
+    </element>
+    <element identifier="el_mot_stk_ops" xsi:type="Stakeholder">
+      <name xml:lang="en">IT Operations</name>
+    </element>
+    <element identifier="el_mot_stk_ea" xsi:type="Stakeholder">
+      <name xml:lang="en">Enterprise Architect</name>
+    </element>
+    <element identifier="el_mot_drv_cost" xsi:type="Driver">
+      <name xml:lang="en">IT Cost</name>
+    </element>
+    <element identifier="el_mot_drv_ttm" xsi:type="Driver">
+      <name xml:lang="en">Time to Market</name>
+    </element>
+    <element identifier="el_mot_drv_availability" xsi:type="Driver">
+      <name xml:lang="en">Service Availability</name>
+    </element>
+    <element identifier="el_mot_ass_legacy" xsi:type="Assessment">
+      <name xml:lang="en">Legacy order platform is monolithic and slow to change</name>
+    </element>
+    <element identifier="el_mot_ass_downtime" xsi:type="Assessment">
+      <name xml:lang="en">Single data centre causes unplanned downtime</name>
+    </element>
+    <element identifier="el_mot_goal_cost" xsi:type="Goal">
+      <name xml:lang="en">Reduce total cost of ownership by 30%</name>
+    </element>
+    <element identifier="el_mot_goal_scale" xsi:type="Goal">
+      <name xml:lang="en">Scale order intake without service degradation</name>
+    </element>
+    <element identifier="el_mot_goal_cx" xsi:type="Goal">
+      <name xml:lang="en">Improve the customer order experience</name>
+    </element>
+    <element identifier="el_mot_req_multiaz" xsi:type="Requirement">
+      <name xml:lang="en">Deploy across at least two availability zones</name>
+    </element>
+    <element identifier="el_mot_req_api" xsi:type="Requirement">
+      <name xml:lang="en">Expose order capture through a REST API</name>
+    </element>
+    <element identifier="el_mot_req_tracking" xsi:type="Requirement">
+      <name xml:lang="en">Provide real-time order tracking</name>
+    </element>
+    <element identifier="el_mot_con_gdpr" xsi:type="Constraint">
+      <name xml:lang="en">Personal data must remain in the EU</name>
+    </element>
+    <element identifier="el_mot_con_budget" xsi:type="Constraint">
+      <name xml:lang="en">Programme budget capped at 2 MEUR</name>
+    </element>
+
+    <!-- ===================== Principles ===================== -->
+    <element identifier="el_prin_cloud_first" xsi:type="Principle">
+      <name xml:lang="en">Cloud First</name>
+      <documentation>New workloads run on managed cloud services unless a documented exception applies.</documentation>
+    </element>
+    <element identifier="el_prin_ha_by_design" xsi:type="Principle">
+      <name xml:lang="en">High Availability by Design</name>
+    </element>
+    <element identifier="el_prin_api_first" xsi:type="Principle">
+      <name xml:lang="en">API First</name>
+    </element>
+    <element identifier="el_prin_automate" xsi:type="Principle">
+      <name xml:lang="en">Automate Everything</name>
+    </element>
+    <element identifier="el_prin_data_sovereignty" xsi:type="Principle">
+      <name xml:lang="en">Data Sovereignty</name>
+    </element>
+    <element identifier="el_prin_buy_before_build" xsi:type="Principle">
+      <name xml:lang="en">Buy Before Build</name>
+    </element>
+  </elements>
+
+  <relationships>
+    <!-- Business -->
+    <relationship identifier="rel_biz_otc_comp_place" xsi:type="Composition" source="el_biz_proc_order_to_cash" target="el_biz_proc_place_order"/>
+    <relationship identifier="rel_biz_otc_comp_validate" xsi:type="Composition" source="el_biz_proc_order_to_cash" target="el_biz_proc_validate_order"/>
+    <relationship identifier="rel_biz_otc_comp_fulfil" xsi:type="Composition" source="el_biz_proc_order_to_cash" target="el_biz_proc_fulfil_order"/>
+    <relationship identifier="rel_biz_otc_comp_invoice" xsi:type="Composition" source="el_biz_proc_order_to_cash" target="el_biz_proc_invoice_payment"/>
+    <relationship identifier="rel_biz_place_trig_validate" xsi:type="Triggering" source="el_biz_proc_place_order" target="el_biz_proc_validate_order"/>
+    <relationship identifier="rel_biz_validate_trig_fulfil" xsi:type="Triggering" source="el_biz_proc_validate_order" target="el_biz_proc_fulfil_order"/>
+    <relationship identifier="rel_biz_fulfil_trig_invoice" xsi:type="Triggering" source="el_biz_proc_fulfil_order" target="el_biz_proc_invoice_payment"/>
+    <relationship identifier="rel_biz_agent_assign_role" xsi:type="Assignment" source="el_biz_sales_agent" target="el_biz_role_order_manager"/>
+    <relationship identifier="rel_biz_role_assign_otc" xsi:type="Assignment" source="el_biz_role_order_manager" target="el_biz_proc_order_to_cash"/>
+    <relationship identifier="rel_biz_warehouse_assign_fulfil" xsi:type="Assignment" source="el_biz_warehouse_op" target="el_biz_proc_fulfil_order"/>
+    <relationship identifier="rel_biz_otc_real_svc_order_mgmt" xsi:type="Realization" source="el_biz_proc_order_to_cash" target="el_biz_svc_order_mgmt"/>
+    <relationship identifier="rel_biz_fulfil_real_svc_delivery" xsi:type="Realization" source="el_biz_proc_fulfil_order" target="el_biz_svc_delivery"/>
+    <relationship identifier="rel_biz_svc_order_mgmt_used_customer" xsi:type="Serving" source="el_biz_svc_order_mgmt" target="el_biz_customer"/>
+    <relationship identifier="rel_biz_svc_delivery_used_customer" xsi:type="Serving" source="el_biz_svc_delivery" target="el_biz_customer"/>
+    <relationship identifier="rel_biz_if_web_assign_svc" xsi:type="Assignment" source="el_biz_if_web" target="el_biz_svc_order_mgmt"/>
+    <relationship identifier="rel_biz_if_call_assign_svc" xsi:type="Assignment" source="el_biz_if_callcenter" target="el_biz_svc_order_mgmt"/>
+    <relationship identifier="rel_biz_place_access_order" xsi:type="Access" source="el_biz_proc_place_order" target="el_biz_obj_order"/>
+    <relationship identifier="rel_biz_validate_access_catalogue" xsi:type="Access" source="el_biz_proc_validate_order" target="el_biz_obj_product_catalogue"/>
+    <relationship identifier="rel_biz_validate_access_customer_file" xsi:type="Access" source="el_biz_proc_validate_order" target="el_biz_obj_customer_file"/>
+    <relationship identifier="rel_biz_invoice_access_invoice" xsi:type="Access" source="el_biz_proc_invoice_payment" target="el_biz_obj_invoice"/>
+
+    <!-- Application -->
+    <relationship identifier="rel_app_oms_comp_func" xsi:type="Composition" source="el_app_oms" target="el_app_func_order_processing"/>
+    <relationship identifier="rel_app_oms_comp_api" xsi:type="Composition" source="el_app_oms" target="el_app_if_order_api"/>
+    <relationship identifier="rel_app_func_real_capture" xsi:type="Realization" source="el_app_func_order_processing" target="el_app_svc_order_capture"/>
+    <relationship identifier="rel_app_func_real_tracking" xsi:type="Realization" source="el_app_func_order_processing" target="el_app_svc_order_tracking"/>
+    <relationship identifier="rel_app_api_assign_capture" xsi:type="Assignment" source="el_app_if_order_api" target="el_app_svc_order_capture"/>
+    <relationship identifier="rel_app_inventory_real_stock" xsi:type="Realization" source="el_app_inventory" target="el_app_svc_stock_check"/>
+    <relationship identifier="rel_app_payment_real_payment" xsi:type="Realization" source="el_app_payment_adapter" target="el_app_svc_payment"/>
+    <relationship identifier="rel_app_notification_real_notify" xsi:type="Realization" source="el_app_notification" target="el_app_svc_notify"/>
+    <relationship identifier="rel_app_stock_used_oms" xsi:type="Serving" source="el_app_svc_stock_check" target="el_app_oms"/>
+    <relationship identifier="rel_app_payment_used_oms" xsi:type="Serving" source="el_app_svc_payment" target="el_app_oms"/>
+    <relationship identifier="rel_app_notify_used_oms" xsi:type="Serving" source="el_app_svc_notify" target="el_app_oms"/>
+    <relationship identifier="rel_app_api_used_portal" xsi:type="Serving" source="el_app_if_order_api" target="el_app_portal"/>
+    <relationship identifier="rel_app_capture_used_otc" xsi:type="Serving" source="el_app_svc_order_capture" target="el_biz_proc_order_to_cash"/>
+    <relationship identifier="rel_app_tracking_used_otc" xsi:type="Serving" source="el_app_svc_order_tracking" target="el_biz_proc_order_to_cash"/>
+    <relationship identifier="rel_app_func_access_order" xsi:type="Access" source="el_app_func_order_processing" target="el_data_order"/>
+    <relationship identifier="rel_app_func_access_invoice" xsi:type="Access" source="el_app_func_order_processing" target="el_data_invoice"/>
+    <relationship identifier="rel_app_inventory_access_stock" xsi:type="Access" source="el_app_inventory" target="el_data_stock"/>
+    <relationship identifier="rel_app_crm_access_customer" xsi:type="Access" source="el_app_crm" target="el_data_customer"/>
+    <relationship identifier="rel_app_data_order_real_biz_order" xsi:type="Realization" source="el_data_order" target="el_biz_obj_order"/>
+    <relationship identifier="rel_app_data_invoice_real_biz_invoice" xsi:type="Realization" source="el_data_invoice" target="el_biz_obj_invoice"/>
+    <relationship identifier="rel_app_data_customer_real_biz_customer_file" xsi:type="Realization" source="el_data_customer" target="el_biz_obj_customer_file"/>
+
+    <!-- Technology -->
+    <relationship identifier="rel_tech_region_comp_az_a" xsi:type="Composition" source="el_tech_region" target="el_tech_az_a"/>
+    <relationship identifier="rel_tech_region_comp_az_b" xsi:type="Composition" source="el_tech_region" target="el_tech_az_b"/>
+    <relationship identifier="rel_tech_region_assoc_vpc" xsi:type="Association" source="el_tech_region" target="el_tech_vpc"/>
+    <relationship identifier="rel_tech_vpc_comp_subnet_pub_a" xsi:type="Composition" source="el_tech_vpc" target="el_tech_subnet_pub_a"/>
+    <relationship identifier="rel_tech_vpc_comp_subnet_app_a" xsi:type="Composition" source="el_tech_vpc" target="el_tech_subnet_app_a"/>
+    <relationship identifier="rel_tech_vpc_comp_subnet_data_a" xsi:type="Composition" source="el_tech_vpc" target="el_tech_subnet_data_a"/>
+    <relationship identifier="rel_tech_vpc_comp_subnet_pub_b" xsi:type="Composition" source="el_tech_vpc" target="el_tech_subnet_pub_b"/>
+    <relationship identifier="rel_tech_vpc_comp_subnet_app_b" xsi:type="Composition" source="el_tech_vpc" target="el_tech_subnet_app_b"/>
+    <relationship identifier="rel_tech_vpc_comp_subnet_data_b" xsi:type="Composition" source="el_tech_vpc" target="el_tech_subnet_data_b"/>
+    <relationship identifier="rel_tech_az_a_assoc_subnet_pub" xsi:type="Association" source="el_tech_az_a" target="el_tech_subnet_pub_a"/>
+    <relationship identifier="rel_tech_az_a_assoc_subnet_app" xsi:type="Association" source="el_tech_az_a" target="el_tech_subnet_app_a"/>
+    <relationship identifier="rel_tech_az_a_assoc_subnet_data" xsi:type="Association" source="el_tech_az_a" target="el_tech_subnet_data_a"/>
+    <relationship identifier="rel_tech_az_b_assoc_subnet_pub" xsi:type="Association" source="el_tech_az_b" target="el_tech_subnet_pub_b"/>
+    <relationship identifier="rel_tech_az_b_assoc_subnet_app" xsi:type="Association" source="el_tech_az_b" target="el_tech_subnet_app_b"/>
+    <relationship identifier="rel_tech_az_b_assoc_subnet_data" xsi:type="Association" source="el_tech_az_b" target="el_tech_subnet_data_b"/>
+    <relationship identifier="rel_tech_subnet_pub_a_assoc_web_a" xsi:type="Association" source="el_tech_subnet_pub_a" target="el_tech_web_a"/>
+    <relationship identifier="rel_tech_subnet_app_a_assoc_app_a" xsi:type="Association" source="el_tech_subnet_app_a" target="el_tech_app_a"/>
+    <relationship identifier="rel_tech_subnet_data_a_assoc_db_primary" xsi:type="Association" source="el_tech_subnet_data_a" target="el_tech_db_primary"/>
+    <relationship identifier="rel_tech_subnet_pub_b_assoc_web_b" xsi:type="Association" source="el_tech_subnet_pub_b" target="el_tech_web_b"/>
+    <relationship identifier="rel_tech_subnet_app_b_assoc_app_b" xsi:type="Association" source="el_tech_subnet_app_b" target="el_tech_app_b"/>
+    <relationship identifier="rel_tech_subnet_data_b_assoc_db_standby" xsi:type="Association" source="el_tech_subnet_data_b" target="el_tech_db_standby"/>
+    <relationship identifier="rel_tech_cdn_assoc_alb" xsi:type="Association" source="el_tech_cdn" target="el_tech_alb"/>
+    <relationship identifier="rel_tech_alb_assoc_web_a" xsi:type="Association" source="el_tech_alb" target="el_tech_web_a"/>
+    <relationship identifier="rel_tech_alb_assoc_web_b" xsi:type="Association" source="el_tech_alb" target="el_tech_web_b"/>
+    <relationship identifier="rel_tech_web_a_assoc_app_a" xsi:type="Association" source="el_tech_web_a" target="el_tech_app_a"/>
+    <relationship identifier="rel_tech_web_b_assoc_app_b" xsi:type="Association" source="el_tech_web_b" target="el_tech_app_b"/>
+    <relationship identifier="rel_tech_app_a_assoc_db_primary" xsi:type="Association" source="el_tech_app_a" target="el_tech_db_primary"/>
+    <relationship identifier="rel_tech_app_b_assoc_db_primary" xsi:type="Association" source="el_tech_app_b" target="el_tech_db_primary"/>
+    <relationship identifier="rel_tech_db_primary_assoc_replication" xsi:type="Association" source="el_tech_db_primary" target="el_tech_comm_replication"/>
+    <relationship identifier="rel_tech_db_standby_assoc_replication" xsi:type="Association" source="el_tech_db_standby" target="el_tech_comm_replication"/>
+    <relationship identifier="rel_tech_web_a_assign_nginx" xsi:type="Assignment" source="el_tech_web_a" target="el_tech_sw_nginx"/>
+    <relationship identifier="rel_tech_web_b_assign_nginx" xsi:type="Assignment" source="el_tech_web_b" target="el_tech_sw_nginx"/>
+    <relationship identifier="rel_tech_app_a_assign_jvm" xsi:type="Assignment" source="el_tech_app_a" target="el_tech_sw_jvm"/>
+    <relationship identifier="rel_tech_app_b_assign_jvm" xsi:type="Assignment" source="el_tech_app_b" target="el_tech_sw_jvm"/>
+    <relationship identifier="rel_tech_db_primary_assign_postgres" xsi:type="Assignment" source="el_tech_db_primary" target="el_tech_sw_postgres"/>
+    <relationship identifier="rel_tech_db_standby_assign_postgres" xsi:type="Assignment" source="el_tech_db_standby" target="el_tech_sw_postgres"/>
+    <relationship identifier="rel_tech_app_a_assign_artifact_oms" xsi:type="Assignment" source="el_tech_app_a" target="el_tech_artifact_oms"/>
+    <relationship identifier="rel_tech_app_b_assign_artifact_oms" xsi:type="Assignment" source="el_tech_app_b" target="el_tech_artifact_oms"/>
+    <relationship identifier="rel_tech_web_a_assign_artifact_portal" xsi:type="Assignment" source="el_tech_web_a" target="el_tech_artifact_portal"/>
+    <relationship identifier="rel_tech_web_b_assign_artifact_portal" xsi:type="Assignment" source="el_tech_web_b" target="el_tech_artifact_portal"/>
+    <relationship identifier="rel_tech_app_a_real_svc_compute" xsi:type="Realization" source="el_tech_app_a" target="el_tech_svc_compute"/>
+    <relationship identifier="rel_tech_app_b_real_svc_compute" xsi:type="Realization" source="el_tech_app_b" target="el_tech_svc_compute"/>
+    <relationship identifier="rel_tech_db_primary_real_svc_db" xsi:type="Realization" source="el_tech_db_primary" target="el_tech_svc_db"/>
+    <relationship identifier="rel_tech_db_standby_real_svc_db" xsi:type="Realization" source="el_tech_db_standby" target="el_tech_svc_db"/>
+    <relationship identifier="rel_tech_if_https_assign_svc_compute" xsi:type="Assignment" source="el_tech_if_https" target="el_tech_svc_compute"/>
+    <relationship identifier="rel_tech_svc_compute_used_oms" xsi:type="Serving" source="el_tech_svc_compute" target="el_app_oms"/>
+    <relationship identifier="rel_tech_svc_db_used_oms" xsi:type="Serving" source="el_tech_svc_db" target="el_app_oms"/>
+    <relationship identifier="rel_tech_svc_storage_used_portal" xsi:type="Serving" source="el_tech_svc_storage" target="el_app_portal"/>
+    <relationship identifier="rel_tech_artifact_oms_real_oms" xsi:type="Realization" source="el_tech_artifact_oms" target="el_app_oms"/>
+    <relationship identifier="rel_tech_artifact_portal_real_portal" xsi:type="Realization" source="el_tech_artifact_portal" target="el_app_portal"/>
+    <relationship identifier="rel_tech_region_real_req_multiaz" xsi:type="Realization" source="el_tech_region" target="el_mot_req_multiaz"/>
+
+    <!-- Implementation and migration -->
+    <relationship identifier="rel_impl_as_is_trig_transition" xsi:type="Triggering" source="el_impl_plateau_as_is" target="el_impl_plateau_transition"/>
+    <relationship identifier="rel_impl_transition_trig_target" xsi:type="Triggering" source="el_impl_plateau_transition" target="el_impl_plateau_target"/>
+    <relationship identifier="rel_impl_as_is_assoc_gap_resilience" xsi:type="Association" source="el_impl_plateau_as_is" target="el_impl_gap_resilience"/>
+    <relationship identifier="rel_impl_as_is_assoc_gap_stock" xsi:type="Association" source="el_impl_plateau_as_is" target="el_impl_gap_stock_visibility"/>
+    <relationship identifier="rel_impl_wp1_trig_wp2" xsi:type="Triggering" source="el_impl_wp_mobilise" target="el_impl_wp_infra"/>
+    <relationship identifier="rel_impl_wp2_trig_wp3" xsi:type="Triggering" source="el_impl_wp_infra" target="el_impl_wp_build_app"/>
+    <relationship identifier="rel_impl_wp3_trig_wp4" xsi:type="Triggering" source="el_impl_wp_build_app" target="el_impl_wp_data"/>
+    <relationship identifier="rel_impl_wp4_trig_wp5" xsi:type="Triggering" source="el_impl_wp_data" target="el_impl_wp_cutover"/>
+    <relationship identifier="rel_impl_wp1_real_landing_zone" xsi:type="Realization" source="el_impl_wp_mobilise" target="el_impl_del_landing_zone"/>
+    <relationship identifier="rel_impl_wp2_real_infra_iac" xsi:type="Realization" source="el_impl_wp_infra" target="el_impl_del_infra_iac"/>
+    <relationship identifier="rel_impl_wp3_real_oms_release" xsi:type="Realization" source="el_impl_wp_build_app" target="el_impl_del_oms_release"/>
+    <relationship identifier="rel_impl_wp4_real_migrated_data" xsi:type="Realization" source="el_impl_wp_data" target="el_impl_del_migrated_data"/>
+    <relationship identifier="rel_impl_wp5_real_runbook" xsi:type="Realization" source="el_impl_wp_cutover" target="el_impl_del_runbook"/>
+    <relationship identifier="rel_impl_landing_zone_real_transition" xsi:type="Realization" source="el_impl_del_landing_zone" target="el_impl_plateau_transition"/>
+    <relationship identifier="rel_impl_infra_iac_real_target" xsi:type="Realization" source="el_impl_del_infra_iac" target="el_impl_plateau_target"/>
+    <relationship identifier="rel_impl_oms_release_real_target" xsi:type="Realization" source="el_impl_del_oms_release" target="el_impl_plateau_target"/>
+    <relationship identifier="rel_impl_migrated_data_real_target" xsi:type="Realization" source="el_impl_del_migrated_data" target="el_impl_plateau_target"/>
+    <relationship identifier="rel_impl_runbook_real_target" xsi:type="Realization" source="el_impl_del_runbook" target="el_impl_plateau_target"/>
+
+    <!-- Motivation -->
+    <relationship identifier="rel_mot_coo_assoc_cost" xsi:type="Association" source="el_mot_stk_coo" target="el_mot_drv_cost"/>
+    <relationship identifier="rel_mot_customer_assoc_ttm" xsi:type="Association" source="el_mot_stk_customer" target="el_mot_drv_ttm"/>
+    <relationship identifier="rel_mot_ops_assoc_availability" xsi:type="Association" source="el_mot_stk_ops" target="el_mot_drv_availability"/>
+    <relationship identifier="rel_mot_ea_assoc_availability" xsi:type="Association" source="el_mot_stk_ea" target="el_mot_drv_availability"/>
+    <relationship identifier="rel_mot_cost_assoc_ass_legacy" xsi:type="Association" source="el_mot_drv_cost" target="el_mot_ass_legacy"/>
+    <relationship identifier="rel_mot_availability_assoc_ass_downtime" xsi:type="Association" source="el_mot_drv_availability" target="el_mot_ass_downtime"/>
+    <relationship identifier="rel_mot_goal_cost_infl_drv_cost" xsi:type="Influence" source="el_mot_goal_cost" target="el_mot_drv_cost"/>
+    <relationship identifier="rel_mot_goal_scale_infl_drv_availability" xsi:type="Influence" source="el_mot_goal_scale" target="el_mot_drv_availability"/>
+    <relationship identifier="rel_mot_goal_cx_infl_drv_ttm" xsi:type="Influence" source="el_mot_goal_cx" target="el_mot_drv_ttm"/>
+    <relationship identifier="rel_mot_req_multiaz_real_goal_scale" xsi:type="Realization" source="el_mot_req_multiaz" target="el_mot_goal_scale"/>
+    <relationship identifier="rel_mot_req_api_real_goal_cx" xsi:type="Realization" source="el_mot_req_api" target="el_mot_goal_cx"/>
+    <relationship identifier="rel_mot_req_tracking_real_goal_cx" xsi:type="Realization" source="el_mot_req_tracking" target="el_mot_goal_cx"/>
+    <relationship identifier="rel_mot_con_gdpr_infl_req_multiaz" xsi:type="Influence" source="el_mot_con_gdpr" target="el_mot_req_multiaz"/>
+    <relationship identifier="rel_mot_con_budget_infl_goal_cost" xsi:type="Influence" source="el_mot_con_budget" target="el_mot_goal_cost"/>
+    <relationship identifier="rel_mot_api_if_real_req_api" xsi:type="Realization" source="el_app_if_order_api" target="el_mot_req_api"/>
+    <relationship identifier="rel_mot_tracking_svc_real_req_tracking" xsi:type="Realization" source="el_app_svc_order_tracking" target="el_mot_req_tracking"/>
+
+    <!-- Principles -->
+    <relationship identifier="rel_prin_ea_assoc_cloud_first" xsi:type="Association" source="el_mot_stk_ea" target="el_prin_cloud_first"/>
+    <relationship identifier="rel_prin_ea_assoc_ha" xsi:type="Association" source="el_mot_stk_ea" target="el_prin_ha_by_design"/>
+    <relationship identifier="rel_prin_ea_assoc_api_first" xsi:type="Association" source="el_mot_stk_ea" target="el_prin_api_first"/>
+    <relationship identifier="rel_prin_ea_assoc_automate" xsi:type="Association" source="el_mot_stk_ea" target="el_prin_automate"/>
+    <relationship identifier="rel_prin_ea_assoc_data_sovereignty" xsi:type="Association" source="el_mot_stk_ea" target="el_prin_data_sovereignty"/>
+    <relationship identifier="rel_prin_ea_assoc_buy_before_build" xsi:type="Association" source="el_mot_stk_ea" target="el_prin_buy_before_build"/>
+    <relationship identifier="rel_prin_cloud_first_real_goal_cost" xsi:type="Realization" source="el_prin_cloud_first" target="el_mot_goal_cost"/>
+    <relationship identifier="rel_prin_automate_real_goal_cost" xsi:type="Realization" source="el_prin_automate" target="el_mot_goal_cost"/>
+    <relationship identifier="rel_prin_buy_before_build_real_goal_cost" xsi:type="Realization" source="el_prin_buy_before_build" target="el_mot_goal_cost"/>
+    <relationship identifier="rel_prin_ha_real_goal_scale" xsi:type="Realization" source="el_prin_ha_by_design" target="el_mot_goal_scale"/>
+    <relationship identifier="rel_prin_api_first_real_goal_cx" xsi:type="Realization" source="el_prin_api_first" target="el_mot_goal_cx"/>
+    <relationship identifier="rel_prin_req_multiaz_real_ha" xsi:type="Realization" source="el_mot_req_multiaz" target="el_prin_ha_by_design"/>
+    <relationship identifier="rel_prin_req_api_real_api_first" xsi:type="Realization" source="el_mot_req_api" target="el_prin_api_first"/>
+    <relationship identifier="rel_prin_con_gdpr_real_data_sovereignty" xsi:type="Realization" source="el_mot_con_gdpr" target="el_prin_data_sovereignty"/>
+  </relationships>
+
+  <views>
+  <diagrams>
+    <!-- ===================== View 1: Business layer ===================== -->
+    <view identifier="view_business_layer" xsi:type="Diagram">
+      <name xml:lang="en">1 - Business Layer</name>
+      <documentation>Actors, channels, business services, the order-to-cash process and its business objects.</documentation>
+
+      <node identifier="n_b_customer" xsi:type="Element" elementRef="el_biz_customer" x="40" y="20" w="180" h="60"/>
+      <node identifier="n_b_sales_agent" xsi:type="Element" elementRef="el_biz_sales_agent" x="240" y="20" w="180" h="60"/>
+      <node identifier="n_b_warehouse_op" xsi:type="Element" elementRef="el_biz_warehouse_op" x="440" y="20" w="180" h="60"/>
+      <node identifier="n_b_role_order_manager" xsi:type="Element" elementRef="el_biz_role_order_manager" x="640" y="20" w="180" h="60"/>
+
+      <node identifier="n_b_if_web" xsi:type="Element" elementRef="el_biz_if_web" x="40" y="120" w="180" h="60"/>
+      <node identifier="n_b_if_callcenter" xsi:type="Element" elementRef="el_biz_if_callcenter" x="240" y="120" w="180" h="60"/>
+
+      <node identifier="n_b_svc_order_mgmt" xsi:type="Element" elementRef="el_biz_svc_order_mgmt" x="40" y="220" w="180" h="60"/>
+      <node identifier="n_b_svc_delivery" xsi:type="Element" elementRef="el_biz_svc_delivery" x="240" y="220" w="180" h="60"/>
+
+      <node identifier="n_b_otc" xsi:type="Element" elementRef="el_biz_proc_order_to_cash" x="40" y="320" w="800" h="150">
+        <node identifier="n_b_place" xsi:type="Element" elementRef="el_biz_proc_place_order" x="20" y="60" w="170" h="60"/>
+        <node identifier="n_b_validate" xsi:type="Element" elementRef="el_biz_proc_validate_order" x="220" y="60" w="170" h="60"/>
+        <node identifier="n_b_fulfil" xsi:type="Element" elementRef="el_biz_proc_fulfil_order" x="420" y="60" w="170" h="60"/>
+        <node identifier="n_b_invoice" xsi:type="Element" elementRef="el_biz_proc_invoice_payment" x="610" y="60" w="170" h="60"/>
+      </node>
+
+      <node identifier="n_b_obj_order" xsi:type="Element" elementRef="el_biz_obj_order" x="40" y="520" w="180" h="60"/>
+      <node identifier="n_b_obj_customer_file" xsi:type="Element" elementRef="el_biz_obj_customer_file" x="240" y="520" w="180" h="60"/>
+      <node identifier="n_b_obj_invoice" xsi:type="Element" elementRef="el_biz_obj_invoice" x="440" y="520" w="180" h="60"/>
+      <node identifier="n_b_obj_catalogue" xsi:type="Element" elementRef="el_biz_obj_product_catalogue" x="640" y="520" w="180" h="60"/>
+
+      <connection identifier="c_b_agent_role" xsi:type="Relationship" relationshipRef="rel_biz_agent_assign_role" source="n_b_sales_agent" target="n_b_role_order_manager"/>
+      <connection identifier="c_b_role_otc" xsi:type="Relationship" relationshipRef="rel_biz_role_assign_otc" source="n_b_role_order_manager" target="n_b_otc"/>
+      <connection identifier="c_b_warehouse_fulfil" xsi:type="Relationship" relationshipRef="rel_biz_warehouse_assign_fulfil" source="n_b_warehouse_op" target="n_b_fulfil"/>
+      <connection identifier="c_b_place_validate" xsi:type="Relationship" relationshipRef="rel_biz_place_trig_validate" source="n_b_place" target="n_b_validate"/>
+      <connection identifier="c_b_validate_fulfil" xsi:type="Relationship" relationshipRef="rel_biz_validate_trig_fulfil" source="n_b_validate" target="n_b_fulfil"/>
+      <connection identifier="c_b_fulfil_invoice" xsi:type="Relationship" relationshipRef="rel_biz_fulfil_trig_invoice" source="n_b_fulfil" target="n_b_invoice"/>
+      <connection identifier="c_b_otc_svc" xsi:type="Relationship" relationshipRef="rel_biz_otc_real_svc_order_mgmt" source="n_b_otc" target="n_b_svc_order_mgmt"/>
+      <connection identifier="c_b_fulfil_svc_delivery" xsi:type="Relationship" relationshipRef="rel_biz_fulfil_real_svc_delivery" source="n_b_fulfil" target="n_b_svc_delivery"/>
+      <connection identifier="c_b_svc_customer" xsi:type="Relationship" relationshipRef="rel_biz_svc_order_mgmt_used_customer" source="n_b_svc_order_mgmt" target="n_b_customer"/>
+      <connection identifier="c_b_delivery_customer" xsi:type="Relationship" relationshipRef="rel_biz_svc_delivery_used_customer" source="n_b_svc_delivery" target="n_b_customer"/>
+      <connection identifier="c_b_web_svc" xsi:type="Relationship" relationshipRef="rel_biz_if_web_assign_svc" source="n_b_if_web" target="n_b_svc_order_mgmt"/>
+      <connection identifier="c_b_call_svc" xsi:type="Relationship" relationshipRef="rel_biz_if_call_assign_svc" source="n_b_if_callcenter" target="n_b_svc_order_mgmt"/>
+      <connection identifier="c_b_place_order_obj" xsi:type="Relationship" relationshipRef="rel_biz_place_access_order" source="n_b_place" target="n_b_obj_order"/>
+      <connection identifier="c_b_validate_catalogue" xsi:type="Relationship" relationshipRef="rel_biz_validate_access_catalogue" source="n_b_validate" target="n_b_obj_catalogue"/>
+      <connection identifier="c_b_validate_customer_file" xsi:type="Relationship" relationshipRef="rel_biz_validate_access_customer_file" source="n_b_validate" target="n_b_obj_customer_file"/>
+      <connection identifier="c_b_invoice_obj" xsi:type="Relationship" relationshipRef="rel_biz_invoice_access_invoice" source="n_b_invoice" target="n_b_obj_invoice"/>
+    </view>
+
+    <!-- ===================== View 2: Application layer ===================== -->
+    <view identifier="view_application_layer" xsi:type="Diagram">
+      <name xml:lang="en">2 - Application Layer</name>
+      <documentation>Application components, services, interfaces and data objects supporting order-to-cash.</documentation>
+
+      <node identifier="n_a_otc" xsi:type="Element" elementRef="el_biz_proc_order_to_cash" x="40" y="20" w="220" h="60"/>
+
+      <node identifier="n_a_svc_capture" xsi:type="Element" elementRef="el_app_svc_order_capture" x="40" y="120" w="180" h="60"/>
+      <node identifier="n_a_svc_tracking" xsi:type="Element" elementRef="el_app_svc_order_tracking" x="240" y="120" w="180" h="60"/>
+      <node identifier="n_a_svc_stock" xsi:type="Element" elementRef="el_app_svc_stock_check" x="440" y="120" w="180" h="60"/>
+      <node identifier="n_a_svc_payment" xsi:type="Element" elementRef="el_app_svc_payment" x="640" y="120" w="180" h="60"/>
+      <node identifier="n_a_svc_notify" xsi:type="Element" elementRef="el_app_svc_notify" x="840" y="120" w="180" h="60"/>
+
+      <node identifier="n_a_portal" xsi:type="Element" elementRef="el_app_portal" x="40" y="250" w="180" h="60"/>
+      <node identifier="n_a_oms" xsi:type="Element" elementRef="el_app_oms" x="240" y="220" w="400" h="180">
+        <node identifier="n_a_func_order_processing" xsi:type="Element" elementRef="el_app_func_order_processing" x="20" y="70" w="170" h="60"/>
+        <node identifier="n_a_if_order_api" xsi:type="Element" elementRef="el_app_if_order_api" x="210" y="70" w="170" h="60"/>
+      </node>
+      <node identifier="n_a_inventory" xsi:type="Element" elementRef="el_app_inventory" x="660" y="250" w="180" h="60"/>
+      <node identifier="n_a_payment_adapter" xsi:type="Element" elementRef="el_app_payment_adapter" x="860" y="250" w="180" h="60"/>
+      <node identifier="n_a_notification" xsi:type="Element" elementRef="el_app_notification" x="1060" y="250" w="180" h="60"/>
+      <node identifier="n_a_crm" xsi:type="Element" elementRef="el_app_crm" x="1260" y="250" w="180" h="60"/>
+
+      <node identifier="n_a_data_order" xsi:type="Element" elementRef="el_data_order" x="40" y="460" w="180" h="60"/>
+      <node identifier="n_a_data_customer" xsi:type="Element" elementRef="el_data_customer" x="240" y="460" w="180" h="60"/>
+      <node identifier="n_a_data_stock" xsi:type="Element" elementRef="el_data_stock" x="440" y="460" w="180" h="60"/>
+      <node identifier="n_a_data_invoice" xsi:type="Element" elementRef="el_data_invoice" x="640" y="460" w="180" h="60"/>
+
+      <connection identifier="c_a_capture_otc" xsi:type="Relationship" relationshipRef="rel_app_capture_used_otc" source="n_a_svc_capture" target="n_a_otc"/>
+      <connection identifier="c_a_tracking_otc" xsi:type="Relationship" relationshipRef="rel_app_tracking_used_otc" source="n_a_svc_tracking" target="n_a_otc"/>
+      <connection identifier="c_a_func_capture" xsi:type="Relationship" relationshipRef="rel_app_func_real_capture" source="n_a_func_order_processing" target="n_a_svc_capture"/>
+      <connection identifier="c_a_func_tracking" xsi:type="Relationship" relationshipRef="rel_app_func_real_tracking" source="n_a_func_order_processing" target="n_a_svc_tracking"/>
+      <connection identifier="c_a_api_capture" xsi:type="Relationship" relationshipRef="rel_app_api_assign_capture" source="n_a_if_order_api" target="n_a_svc_capture"/>
+      <connection identifier="c_a_api_portal" xsi:type="Relationship" relationshipRef="rel_app_api_used_portal" source="n_a_if_order_api" target="n_a_portal"/>
+      <connection identifier="c_a_inventory_stock" xsi:type="Relationship" relationshipRef="rel_app_inventory_real_stock" source="n_a_inventory" target="n_a_svc_stock"/>
+      <connection identifier="c_a_payment_svc" xsi:type="Relationship" relationshipRef="rel_app_payment_real_payment" source="n_a_payment_adapter" target="n_a_svc_payment"/>
+      <connection identifier="c_a_notification_svc" xsi:type="Relationship" relationshipRef="rel_app_notification_real_notify" source="n_a_notification" target="n_a_svc_notify"/>
+      <connection identifier="c_a_stock_oms" xsi:type="Relationship" relationshipRef="rel_app_stock_used_oms" source="n_a_svc_stock" target="n_a_oms"/>
+      <connection identifier="c_a_payment_oms" xsi:type="Relationship" relationshipRef="rel_app_payment_used_oms" source="n_a_svc_payment" target="n_a_oms"/>
+      <connection identifier="c_a_notify_oms" xsi:type="Relationship" relationshipRef="rel_app_notify_used_oms" source="n_a_svc_notify" target="n_a_oms"/>
+      <connection identifier="c_a_func_data_order" xsi:type="Relationship" relationshipRef="rel_app_func_access_order" source="n_a_func_order_processing" target="n_a_data_order"/>
+      <connection identifier="c_a_func_data_invoice" xsi:type="Relationship" relationshipRef="rel_app_func_access_invoice" source="n_a_func_order_processing" target="n_a_data_invoice"/>
+      <connection identifier="c_a_inventory_data_stock" xsi:type="Relationship" relationshipRef="rel_app_inventory_access_stock" source="n_a_inventory" target="n_a_data_stock"/>
+      <connection identifier="c_a_crm_data_customer" xsi:type="Relationship" relationshipRef="rel_app_crm_access_customer" source="n_a_crm" target="n_a_data_customer"/>
+    </view>
+
+    <!-- ===================== View 3: Technology / AWS infrastructure ===================== -->
+    <view identifier="view_technology_aws" xsi:type="Diagram">
+      <name xml:lang="en">3 - Technology Layer - AWS Three-Tier, Two Availability Zones</name>
+      <documentation>Three-tier deployment (web, application, data) spread across two availability zones inside a single VPC, fronted by CloudFront and an Application Load Balancer, with synchronous database replication between zones.</documentation>
+
+      <node identifier="n_t_cdn" xsi:type="Element" elementRef="el_tech_cdn" x="40" y="20" w="200" h="60"/>
+
+      <node identifier="n_t_region" xsi:type="Element" elementRef="el_tech_region" x="40" y="120" w="1000" h="700">
+        <node identifier="n_t_vpc" xsi:type="Element" elementRef="el_tech_vpc" x="20" y="60" w="960" h="540">
+          <node identifier="n_t_alb" xsi:type="Element" elementRef="el_tech_alb" x="380" y="20" w="220" h="60"/>
+
+          <node identifier="n_t_az_a" xsi:type="Element" elementRef="el_tech_az_a" x="20" y="110" w="440" h="400">
+            <node identifier="n_t_subnet_pub_a" xsi:type="Element" elementRef="el_tech_subnet_pub_a" x="20" y="50" w="400" h="90">
+              <node identifier="n_t_web_a" xsi:type="Element" elementRef="el_tech_web_a" x="20" y="25" w="200" h="55"/>
+            </node>
+            <node identifier="n_t_subnet_app_a" xsi:type="Element" elementRef="el_tech_subnet_app_a" x="20" y="160" w="400" h="90">
+              <node identifier="n_t_app_a" xsi:type="Element" elementRef="el_tech_app_a" x="20" y="25" w="200" h="55"/>
+            </node>
+            <node identifier="n_t_subnet_data_a" xsi:type="Element" elementRef="el_tech_subnet_data_a" x="20" y="270" w="400" h="90">
+              <node identifier="n_t_db_primary" xsi:type="Element" elementRef="el_tech_db_primary" x="20" y="25" w="200" h="55"/>
+            </node>
+          </node>
+
+          <node identifier="n_t_az_b" xsi:type="Element" elementRef="el_tech_az_b" x="500" y="110" w="440" h="400">
+            <node identifier="n_t_subnet_pub_b" xsi:type="Element" elementRef="el_tech_subnet_pub_b" x="20" y="50" w="400" h="90">
+              <node identifier="n_t_web_b" xsi:type="Element" elementRef="el_tech_web_b" x="20" y="25" w="200" h="55"/>
+            </node>
+            <node identifier="n_t_subnet_app_b" xsi:type="Element" elementRef="el_tech_subnet_app_b" x="20" y="160" w="400" h="90">
+              <node identifier="n_t_app_b" xsi:type="Element" elementRef="el_tech_app_b" x="20" y="25" w="200" h="55"/>
+            </node>
+            <node identifier="n_t_subnet_data_b" xsi:type="Element" elementRef="el_tech_subnet_data_b" x="20" y="270" w="400" h="90">
+              <node identifier="n_t_db_standby" xsi:type="Element" elementRef="el_tech_db_standby" x="20" y="25" w="200" h="55"/>
+            </node>
+          </node>
+        </node>
+        <node identifier="n_t_replication" xsi:type="Element" elementRef="el_tech_comm_replication" x="380" y="620" w="240" h="55"/>
+      </node>
+
+      <node identifier="n_t_svc_compute" xsi:type="Element" elementRef="el_tech_svc_compute" x="40" y="860" w="200" h="60"/>
+      <node identifier="n_t_svc_db" xsi:type="Element" elementRef="el_tech_svc_db" x="260" y="860" w="200" h="60"/>
+      <node identifier="n_t_svc_storage" xsi:type="Element" elementRef="el_tech_svc_storage" x="480" y="860" w="200" h="60"/>
+      <node identifier="n_t_if_https" xsi:type="Element" elementRef="el_tech_if_https" x="700" y="860" w="200" h="60"/>
+
+      <node identifier="n_t_sw_nginx" xsi:type="Element" elementRef="el_tech_sw_nginx" x="40" y="960" w="200" h="60"/>
+      <node identifier="n_t_sw_jvm" xsi:type="Element" elementRef="el_tech_sw_jvm" x="260" y="960" w="200" h="60"/>
+      <node identifier="n_t_sw_postgres" xsi:type="Element" elementRef="el_tech_sw_postgres" x="480" y="960" w="200" h="60"/>
+      <node identifier="n_t_artifact_oms" xsi:type="Element" elementRef="el_tech_artifact_oms" x="700" y="960" w="200" h="60"/>
+      <node identifier="n_t_artifact_portal" xsi:type="Element" elementRef="el_tech_artifact_portal" x="920" y="960" w="200" h="60"/>
+
+      <connection identifier="c_t_cdn_alb" xsi:type="Relationship" relationshipRef="rel_tech_cdn_assoc_alb" source="n_t_cdn" target="n_t_alb"/>
+      <connection identifier="c_t_alb_web_a" xsi:type="Relationship" relationshipRef="rel_tech_alb_assoc_web_a" source="n_t_alb" target="n_t_web_a"/>
+      <connection identifier="c_t_alb_web_b" xsi:type="Relationship" relationshipRef="rel_tech_alb_assoc_web_b" source="n_t_alb" target="n_t_web_b"/>
+      <connection identifier="c_t_web_a_app_a" xsi:type="Relationship" relationshipRef="rel_tech_web_a_assoc_app_a" source="n_t_web_a" target="n_t_app_a"/>
+      <connection identifier="c_t_web_b_app_b" xsi:type="Relationship" relationshipRef="rel_tech_web_b_assoc_app_b" source="n_t_web_b" target="n_t_app_b"/>
+      <connection identifier="c_t_app_a_db" xsi:type="Relationship" relationshipRef="rel_tech_app_a_assoc_db_primary" source="n_t_app_a" target="n_t_db_primary"/>
+      <connection identifier="c_t_app_b_db" xsi:type="Relationship" relationshipRef="rel_tech_app_b_assoc_db_primary" source="n_t_app_b" target="n_t_db_primary"/>
+      <connection identifier="c_t_db_primary_repl" xsi:type="Relationship" relationshipRef="rel_tech_db_primary_assoc_replication" source="n_t_db_primary" target="n_t_replication"/>
+      <connection identifier="c_t_db_standby_repl" xsi:type="Relationship" relationshipRef="rel_tech_db_standby_assoc_replication" source="n_t_db_standby" target="n_t_replication"/>
+      <connection identifier="c_t_web_a_nginx" xsi:type="Relationship" relationshipRef="rel_tech_web_a_assign_nginx" source="n_t_web_a" target="n_t_sw_nginx"/>
+      <connection identifier="c_t_web_b_nginx" xsi:type="Relationship" relationshipRef="rel_tech_web_b_assign_nginx" source="n_t_web_b" target="n_t_sw_nginx"/>
+      <connection identifier="c_t_app_a_jvm" xsi:type="Relationship" relationshipRef="rel_tech_app_a_assign_jvm" source="n_t_app_a" target="n_t_sw_jvm"/>
+      <connection identifier="c_t_app_b_jvm" xsi:type="Relationship" relationshipRef="rel_tech_app_b_assign_jvm" source="n_t_app_b" target="n_t_sw_jvm"/>
+      <connection identifier="c_t_db_primary_pg" xsi:type="Relationship" relationshipRef="rel_tech_db_primary_assign_postgres" source="n_t_db_primary" target="n_t_sw_postgres"/>
+      <connection identifier="c_t_db_standby_pg" xsi:type="Relationship" relationshipRef="rel_tech_db_standby_assign_postgres" source="n_t_db_standby" target="n_t_sw_postgres"/>
+      <connection identifier="c_t_app_a_artifact" xsi:type="Relationship" relationshipRef="rel_tech_app_a_assign_artifact_oms" source="n_t_app_a" target="n_t_artifact_oms"/>
+      <connection identifier="c_t_app_b_artifact" xsi:type="Relationship" relationshipRef="rel_tech_app_b_assign_artifact_oms" source="n_t_app_b" target="n_t_artifact_oms"/>
+      <connection identifier="c_t_web_a_artifact" xsi:type="Relationship" relationshipRef="rel_tech_web_a_assign_artifact_portal" source="n_t_web_a" target="n_t_artifact_portal"/>
+      <connection identifier="c_t_web_b_artifact" xsi:type="Relationship" relationshipRef="rel_tech_web_b_assign_artifact_portal" source="n_t_web_b" target="n_t_artifact_portal"/>
+      <connection identifier="c_t_app_a_svc_compute" xsi:type="Relationship" relationshipRef="rel_tech_app_a_real_svc_compute" source="n_t_app_a" target="n_t_svc_compute"/>
+      <connection identifier="c_t_app_b_svc_compute" xsi:type="Relationship" relationshipRef="rel_tech_app_b_real_svc_compute" source="n_t_app_b" target="n_t_svc_compute"/>
+      <connection identifier="c_t_db_primary_svc_db" xsi:type="Relationship" relationshipRef="rel_tech_db_primary_real_svc_db" source="n_t_db_primary" target="n_t_svc_db"/>
+      <connection identifier="c_t_db_standby_svc_db" xsi:type="Relationship" relationshipRef="rel_tech_db_standby_real_svc_db" source="n_t_db_standby" target="n_t_svc_db"/>
+      <connection identifier="c_t_https_svc_compute" xsi:type="Relationship" relationshipRef="rel_tech_if_https_assign_svc_compute" source="n_t_if_https" target="n_t_svc_compute"/>
+    </view>
+
+    <!-- ===================== View 4: Implementation and migration ===================== -->
+    <view identifier="view_implementation_migration" xsi:type="Diagram">
+      <name xml:lang="en">4 - Implementation and Migration</name>
+      <documentation>Plateaus, gaps, work packages and deliverables for the migration to the target AWS platform.</documentation>
+
+      <node identifier="n_i_plateau_as_is" xsi:type="Element" elementRef="el_impl_plateau_as_is" x="40" y="20" w="240" h="70"/>
+      <node identifier="n_i_plateau_transition" xsi:type="Element" elementRef="el_impl_plateau_transition" x="320" y="20" w="240" h="70"/>
+      <node identifier="n_i_plateau_target" xsi:type="Element" elementRef="el_impl_plateau_target" x="600" y="20" w="240" h="70"/>
+
+      <node identifier="n_i_gap_resilience" xsi:type="Element" elementRef="el_impl_gap_resilience" x="40" y="130" w="240" h="60"/>
+      <node identifier="n_i_gap_stock" xsi:type="Element" elementRef="el_impl_gap_stock_visibility" x="320" y="130" w="240" h="60"/>
+
+      <node identifier="n_i_wp_mobilise" xsi:type="Element" elementRef="el_impl_wp_mobilise" x="40" y="250" w="190" h="70"/>
+      <node identifier="n_i_wp_infra" xsi:type="Element" elementRef="el_impl_wp_infra" x="250" y="250" w="190" h="70"/>
+      <node identifier="n_i_wp_build_app" xsi:type="Element" elementRef="el_impl_wp_build_app" x="460" y="250" w="190" h="70"/>
+      <node identifier="n_i_wp_data" xsi:type="Element" elementRef="el_impl_wp_data" x="670" y="250" w="190" h="70"/>
+      <node identifier="n_i_wp_cutover" xsi:type="Element" elementRef="el_impl_wp_cutover" x="880" y="250" w="190" h="70"/>
+
+      <node identifier="n_i_del_landing_zone" xsi:type="Element" elementRef="el_impl_del_landing_zone" x="40" y="380" w="190" h="70"/>
+      <node identifier="n_i_del_infra_iac" xsi:type="Element" elementRef="el_impl_del_infra_iac" x="250" y="380" w="190" h="70"/>
+      <node identifier="n_i_del_oms_release" xsi:type="Element" elementRef="el_impl_del_oms_release" x="460" y="380" w="190" h="70"/>
+      <node identifier="n_i_del_migrated_data" xsi:type="Element" elementRef="el_impl_del_migrated_data" x="670" y="380" w="190" h="70"/>
+      <node identifier="n_i_del_runbook" xsi:type="Element" elementRef="el_impl_del_runbook" x="880" y="380" w="190" h="70"/>
+
+      <connection identifier="c_i_as_is_transition" xsi:type="Relationship" relationshipRef="rel_impl_as_is_trig_transition" source="n_i_plateau_as_is" target="n_i_plateau_transition"/>
+      <connection identifier="c_i_transition_target" xsi:type="Relationship" relationshipRef="rel_impl_transition_trig_target" source="n_i_plateau_transition" target="n_i_plateau_target"/>
+      <connection identifier="c_i_as_is_gap_resilience" xsi:type="Relationship" relationshipRef="rel_impl_as_is_assoc_gap_resilience" source="n_i_plateau_as_is" target="n_i_gap_resilience"/>
+      <connection identifier="c_i_as_is_gap_stock" xsi:type="Relationship" relationshipRef="rel_impl_as_is_assoc_gap_stock" source="n_i_plateau_as_is" target="n_i_gap_stock"/>
+      <connection identifier="c_i_wp1_wp2" xsi:type="Relationship" relationshipRef="rel_impl_wp1_trig_wp2" source="n_i_wp_mobilise" target="n_i_wp_infra"/>
+      <connection identifier="c_i_wp2_wp3" xsi:type="Relationship" relationshipRef="rel_impl_wp2_trig_wp3" source="n_i_wp_infra" target="n_i_wp_build_app"/>
+      <connection identifier="c_i_wp3_wp4" xsi:type="Relationship" relationshipRef="rel_impl_wp3_trig_wp4" source="n_i_wp_build_app" target="n_i_wp_data"/>
+      <connection identifier="c_i_wp4_wp5" xsi:type="Relationship" relationshipRef="rel_impl_wp4_trig_wp5" source="n_i_wp_data" target="n_i_wp_cutover"/>
+      <connection identifier="c_i_wp1_del" xsi:type="Relationship" relationshipRef="rel_impl_wp1_real_landing_zone" source="n_i_wp_mobilise" target="n_i_del_landing_zone"/>
+      <connection identifier="c_i_wp2_del" xsi:type="Relationship" relationshipRef="rel_impl_wp2_real_infra_iac" source="n_i_wp_infra" target="n_i_del_infra_iac"/>
+      <connection identifier="c_i_wp3_del" xsi:type="Relationship" relationshipRef="rel_impl_wp3_real_oms_release" source="n_i_wp_build_app" target="n_i_del_oms_release"/>
+      <connection identifier="c_i_wp4_del" xsi:type="Relationship" relationshipRef="rel_impl_wp4_real_migrated_data" source="n_i_wp_data" target="n_i_del_migrated_data"/>
+      <connection identifier="c_i_wp5_del" xsi:type="Relationship" relationshipRef="rel_impl_wp5_real_runbook" source="n_i_wp_cutover" target="n_i_del_runbook"/>
+      <connection identifier="c_i_landing_zone_transition" xsi:type="Relationship" relationshipRef="rel_impl_landing_zone_real_transition" source="n_i_del_landing_zone" target="n_i_plateau_transition"/>
+      <connection identifier="c_i_infra_iac_target" xsi:type="Relationship" relationshipRef="rel_impl_infra_iac_real_target" source="n_i_del_infra_iac" target="n_i_plateau_target"/>
+      <connection identifier="c_i_oms_release_target" xsi:type="Relationship" relationshipRef="rel_impl_oms_release_real_target" source="n_i_del_oms_release" target="n_i_plateau_target"/>
+      <connection identifier="c_i_migrated_data_target" xsi:type="Relationship" relationshipRef="rel_impl_migrated_data_real_target" source="n_i_del_migrated_data" target="n_i_plateau_target"/>
+      <connection identifier="c_i_runbook_target" xsi:type="Relationship" relationshipRef="rel_impl_runbook_real_target" source="n_i_del_runbook" target="n_i_plateau_target"/>
+    </view>
+
+    <!-- ===================== View 5: Motivation ===================== -->
+    <view identifier="view_motivation" xsi:type="Diagram">
+      <name xml:lang="en">5 - Motivation</name>
+      <documentation>Stakeholders, drivers, assessments, goals, requirements and constraints behind the order management programme.</documentation>
+
+      <node identifier="n_m_stk_coo" xsi:type="Element" elementRef="el_mot_stk_coo" x="40" y="20" w="180" h="60"/>
+      <node identifier="n_m_stk_customer" xsi:type="Element" elementRef="el_mot_stk_customer" x="240" y="20" w="180" h="60"/>
+      <node identifier="n_m_stk_ops" xsi:type="Element" elementRef="el_mot_stk_ops" x="440" y="20" w="180" h="60"/>
+      <node identifier="n_m_stk_ea" xsi:type="Element" elementRef="el_mot_stk_ea" x="640" y="20" w="180" h="60"/>
+
+      <node identifier="n_m_drv_cost" xsi:type="Element" elementRef="el_mot_drv_cost" x="40" y="120" w="180" h="60"/>
+      <node identifier="n_m_drv_ttm" xsi:type="Element" elementRef="el_mot_drv_ttm" x="240" y="120" w="180" h="60"/>
+      <node identifier="n_m_drv_availability" xsi:type="Element" elementRef="el_mot_drv_availability" x="440" y="120" w="180" h="60"/>
+
+      <node identifier="n_m_ass_legacy" xsi:type="Element" elementRef="el_mot_ass_legacy" x="40" y="220" w="240" h="70"/>
+      <node identifier="n_m_ass_downtime" xsi:type="Element" elementRef="el_mot_ass_downtime" x="320" y="220" w="240" h="70"/>
+
+      <node identifier="n_m_goal_cost" xsi:type="Element" elementRef="el_mot_goal_cost" x="40" y="340" w="220" h="70"/>
+      <node identifier="n_m_goal_scale" xsi:type="Element" elementRef="el_mot_goal_scale" x="300" y="340" w="220" h="70"/>
+      <node identifier="n_m_goal_cx" xsi:type="Element" elementRef="el_mot_goal_cx" x="560" y="340" w="220" h="70"/>
+
+      <node identifier="n_m_req_multiaz" xsi:type="Element" elementRef="el_mot_req_multiaz" x="40" y="460" w="220" h="70"/>
+      <node identifier="n_m_req_api" xsi:type="Element" elementRef="el_mot_req_api" x="300" y="460" w="220" h="70"/>
+      <node identifier="n_m_req_tracking" xsi:type="Element" elementRef="el_mot_req_tracking" x="560" y="460" w="220" h="70"/>
+
+      <node identifier="n_m_con_gdpr" xsi:type="Element" elementRef="el_mot_con_gdpr" x="40" y="580" w="220" h="70"/>
+      <node identifier="n_m_con_budget" xsi:type="Element" elementRef="el_mot_con_budget" x="300" y="580" w="220" h="70"/>
+
+      <connection identifier="c_m_coo_cost" xsi:type="Relationship" relationshipRef="rel_mot_coo_assoc_cost" source="n_m_stk_coo" target="n_m_drv_cost"/>
+      <connection identifier="c_m_customer_ttm" xsi:type="Relationship" relationshipRef="rel_mot_customer_assoc_ttm" source="n_m_stk_customer" target="n_m_drv_ttm"/>
+      <connection identifier="c_m_ops_availability" xsi:type="Relationship" relationshipRef="rel_mot_ops_assoc_availability" source="n_m_stk_ops" target="n_m_drv_availability"/>
+      <connection identifier="c_m_ea_availability" xsi:type="Relationship" relationshipRef="rel_mot_ea_assoc_availability" source="n_m_stk_ea" target="n_m_drv_availability"/>
+      <connection identifier="c_m_cost_ass_legacy" xsi:type="Relationship" relationshipRef="rel_mot_cost_assoc_ass_legacy" source="n_m_drv_cost" target="n_m_ass_legacy"/>
+      <connection identifier="c_m_availability_ass_downtime" xsi:type="Relationship" relationshipRef="rel_mot_availability_assoc_ass_downtime" source="n_m_drv_availability" target="n_m_ass_downtime"/>
+      <connection identifier="c_m_goal_cost_drv" xsi:type="Relationship" relationshipRef="rel_mot_goal_cost_infl_drv_cost" source="n_m_goal_cost" target="n_m_drv_cost"/>
+      <connection identifier="c_m_goal_scale_drv" xsi:type="Relationship" relationshipRef="rel_mot_goal_scale_infl_drv_availability" source="n_m_goal_scale" target="n_m_drv_availability"/>
+      <connection identifier="c_m_goal_cx_drv" xsi:type="Relationship" relationshipRef="rel_mot_goal_cx_infl_drv_ttm" source="n_m_goal_cx" target="n_m_drv_ttm"/>
+      <connection identifier="c_m_req_multiaz_goal" xsi:type="Relationship" relationshipRef="rel_mot_req_multiaz_real_goal_scale" source="n_m_req_multiaz" target="n_m_goal_scale"/>
+      <connection identifier="c_m_req_api_goal" xsi:type="Relationship" relationshipRef="rel_mot_req_api_real_goal_cx" source="n_m_req_api" target="n_m_goal_cx"/>
+      <connection identifier="c_m_req_tracking_goal" xsi:type="Relationship" relationshipRef="rel_mot_req_tracking_real_goal_cx" source="n_m_req_tracking" target="n_m_goal_cx"/>
+      <connection identifier="c_m_gdpr_req_multiaz" xsi:type="Relationship" relationshipRef="rel_mot_con_gdpr_infl_req_multiaz" source="n_m_con_gdpr" target="n_m_req_multiaz"/>
+      <connection identifier="c_m_budget_goal_cost" xsi:type="Relationship" relationshipRef="rel_mot_con_budget_infl_goal_cost" source="n_m_con_budget" target="n_m_goal_cost"/>
+    </view>
+
+    <!-- ===================== View 6: Principles ===================== -->
+    <view identifier="view_principles" xsi:type="Diagram">
+      <name xml:lang="en">6 - Architecture Principles</name>
+      <documentation>Architecture principles owned by the enterprise architect, the goals they realise, and the requirements and constraints that make them concrete.</documentation>
+
+      <node identifier="n_p_stk_ea" xsi:type="Element" elementRef="el_mot_stk_ea" x="40" y="20" w="200" h="60"/>
+
+      <node identifier="n_p_goal_cost" xsi:type="Element" elementRef="el_mot_goal_cost" x="40" y="120" w="220" h="70"/>
+      <node identifier="n_p_goal_scale" xsi:type="Element" elementRef="el_mot_goal_scale" x="300" y="120" w="220" h="70"/>
+      <node identifier="n_p_goal_cx" xsi:type="Element" elementRef="el_mot_goal_cx" x="560" y="120" w="220" h="70"/>
+
+      <node identifier="n_p_cloud_first" xsi:type="Element" elementRef="el_prin_cloud_first" x="40" y="250" w="190" h="70"/>
+      <node identifier="n_p_ha_by_design" xsi:type="Element" elementRef="el_prin_ha_by_design" x="250" y="250" w="190" h="70"/>
+      <node identifier="n_p_api_first" xsi:type="Element" elementRef="el_prin_api_first" x="460" y="250" w="190" h="70"/>
+      <node identifier="n_p_automate" xsi:type="Element" elementRef="el_prin_automate" x="670" y="250" w="190" h="70"/>
+      <node identifier="n_p_data_sovereignty" xsi:type="Element" elementRef="el_prin_data_sovereignty" x="880" y="250" w="190" h="70"/>
+      <node identifier="n_p_buy_before_build" xsi:type="Element" elementRef="el_prin_buy_before_build" x="1090" y="250" w="190" h="70"/>
+
+      <node identifier="n_p_req_multiaz" xsi:type="Element" elementRef="el_mot_req_multiaz" x="250" y="390" w="190" h="70"/>
+      <node identifier="n_p_req_api" xsi:type="Element" elementRef="el_mot_req_api" x="460" y="390" w="190" h="70"/>
+      <node identifier="n_p_con_gdpr" xsi:type="Element" elementRef="el_mot_con_gdpr" x="880" y="390" w="190" h="70"/>
+
+      <connection identifier="c_p_ea_cloud_first" xsi:type="Relationship" relationshipRef="rel_prin_ea_assoc_cloud_first" source="n_p_stk_ea" target="n_p_cloud_first"/>
+      <connection identifier="c_p_ea_ha" xsi:type="Relationship" relationshipRef="rel_prin_ea_assoc_ha" source="n_p_stk_ea" target="n_p_ha_by_design"/>
+      <connection identifier="c_p_ea_api_first" xsi:type="Relationship" relationshipRef="rel_prin_ea_assoc_api_first" source="n_p_stk_ea" target="n_p_api_first"/>
+      <connection identifier="c_p_ea_automate" xsi:type="Relationship" relationshipRef="rel_prin_ea_assoc_automate" source="n_p_stk_ea" target="n_p_automate"/>
+      <connection identifier="c_p_ea_data_sovereignty" xsi:type="Relationship" relationshipRef="rel_prin_ea_assoc_data_sovereignty" source="n_p_stk_ea" target="n_p_data_sovereignty"/>
+      <connection identifier="c_p_ea_buy_before_build" xsi:type="Relationship" relationshipRef="rel_prin_ea_assoc_buy_before_build" source="n_p_stk_ea" target="n_p_buy_before_build"/>
+      <connection identifier="c_p_cloud_first_goal_cost" xsi:type="Relationship" relationshipRef="rel_prin_cloud_first_real_goal_cost" source="n_p_cloud_first" target="n_p_goal_cost"/>
+      <connection identifier="c_p_automate_goal_cost" xsi:type="Relationship" relationshipRef="rel_prin_automate_real_goal_cost" source="n_p_automate" target="n_p_goal_cost"/>
+      <connection identifier="c_p_buy_before_build_goal_cost" xsi:type="Relationship" relationshipRef="rel_prin_buy_before_build_real_goal_cost" source="n_p_buy_before_build" target="n_p_goal_cost"/>
+      <connection identifier="c_p_ha_goal_scale" xsi:type="Relationship" relationshipRef="rel_prin_ha_real_goal_scale" source="n_p_ha_by_design" target="n_p_goal_scale"/>
+      <connection identifier="c_p_api_first_goal_cx" xsi:type="Relationship" relationshipRef="rel_prin_api_first_real_goal_cx" source="n_p_api_first" target="n_p_goal_cx"/>
+      <connection identifier="c_p_req_multiaz_ha" xsi:type="Relationship" relationshipRef="rel_prin_req_multiaz_real_ha" source="n_p_req_multiaz" target="n_p_ha_by_design"/>
+      <connection identifier="c_p_req_api_api_first" xsi:type="Relationship" relationshipRef="rel_prin_req_api_real_api_first" source="n_p_req_api" target="n_p_api_first"/>
+      <connection identifier="c_p_con_gdpr_data_sovereignty" xsi:type="Relationship" relationshipRef="rel_prin_con_gdpr_real_data_sovereignty" source="n_p_con_gdpr" target="n_p_data_sovereignty"/>
+    </view>
+  </diagrams>
+  </views>
+</model>

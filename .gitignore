@@ -1,2 +1,5 @@
 **/target/
 .archi-deps/
+/test-data/archi-models/*
+!/test-data/archi-models/demo.archimate
+!/test-data/archi-models/demo.xml

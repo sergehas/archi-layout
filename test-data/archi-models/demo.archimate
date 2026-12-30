@@ -1,0 +1,1003 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<archimate:model xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:archimate="http://www.archimatetool.com/archimate" name="Order Management Demo" id="model_order_management_demo" version="5.0.0">
+  <folder name="Strategy" id="id-08275356ed3348da9d82a0b0c6f0ba06" type="strategy"/>
+  <folder name="Business" id="id-555850dbad8e42aca63248067cef5442" type="business">
+    <element xsi:type="archimate:BusinessActor" name="Customer" id="el_biz_customer">
+      <documentation>External party that places and tracks orders.</documentation>
+    </element>
+    <element xsi:type="archimate:BusinessActor" name="Sales Agent" id="el_biz_sales_agent"/>
+    <element xsi:type="archimate:BusinessActor" name="Warehouse Operator" id="el_biz_warehouse_op"/>
+    <element xsi:type="archimate:BusinessRole" name="Order Manager" id="el_biz_role_order_manager"/>
+    <element xsi:type="archimate:BusinessInterface" name="Web Order Channel" id="el_biz_if_web"/>
+    <element xsi:type="archimate:BusinessInterface" name="Call Centre Channel" id="el_biz_if_callcenter"/>
+    <element xsi:type="archimate:BusinessService" name="Order Management Service" id="el_biz_svc_order_mgmt"/>
+    <element xsi:type="archimate:BusinessService" name="Delivery Service" id="el_biz_svc_delivery"/>
+    <element xsi:type="archimate:BusinessProcess" name="Order-to-Cash" id="el_biz_proc_order_to_cash">
+      <documentation>End-to-end process from order capture to payment settlement.</documentation>
+    </element>
+    <element xsi:type="archimate:BusinessProcess" name="Place Order" id="el_biz_proc_place_order"/>
+    <element xsi:type="archimate:BusinessProcess" name="Validate Order" id="el_biz_proc_validate_order"/>
+    <element xsi:type="archimate:BusinessProcess" name="Fulfil Order" id="el_biz_proc_fulfil_order"/>
+    <element xsi:type="archimate:BusinessProcess" name="Invoice and Payment" id="el_biz_proc_invoice_payment"/>
+    <element xsi:type="archimate:BusinessObject" name="Order" id="el_biz_obj_order"/>
+    <element xsi:type="archimate:BusinessObject" name="Customer File" id="el_biz_obj_customer_file"/>
+    <element xsi:type="archimate:BusinessObject" name="Invoice" id="el_biz_obj_invoice"/>
+    <element xsi:type="archimate:BusinessObject" name="Product Catalogue" id="el_biz_obj_product_catalogue"/>
+  </folder>
+  <folder name="Application" id="id-76e581e8109a47d082ba86611fecaf35" type="application">
+    <element xsi:type="archimate:ApplicationComponent" name="Customer Order Portal" id="el_app_portal"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Order Management System" id="el_app_oms"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Inventory Service" id="el_app_inventory"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Payment Gateway Adapter" id="el_app_payment_adapter"/>
+    <element xsi:type="archimate:ApplicationComponent" name="Notification Service" id="el_app_notification"/>
+    <element xsi:type="archimate:ApplicationComponent" name="CRM System" id="el_app_crm"/>
+    <element xsi:type="archimate:ApplicationFunction" name="Order Processing" id="el_app_func_order_processing"/>
+    <element xsi:type="archimate:ApplicationInterface" name="Order REST API" id="el_app_if_order_api"/>
+    <element xsi:type="archimate:ApplicationService" name="Order Capture Service" id="el_app_svc_order_capture"/>
+    <element xsi:type="archimate:ApplicationService" name="Order Tracking Service" id="el_app_svc_order_tracking"/>
+    <element xsi:type="archimate:ApplicationService" name="Stock Availability Service" id="el_app_svc_stock_check"/>
+    <element xsi:type="archimate:ApplicationService" name="Payment Processing Service" id="el_app_svc_payment"/>
+    <element xsi:type="archimate:ApplicationService" name="Customer Notification Service" id="el_app_svc_notify"/>
+    <element xsi:type="archimate:DataObject" name="Order Record" id="el_data_order"/>
+    <element xsi:type="archimate:DataObject" name="Customer Record" id="el_data_customer"/>
+    <element xsi:type="archimate:DataObject" name="Stock Level" id="el_data_stock"/>
+    <element xsi:type="archimate:DataObject" name="Invoice Record" id="el_data_invoice"/>
+    <element xsi:type="archimate:ApplicationInterface" name="Application Interface" id="id-4cd7dbaa53f041238713b0b3a6ab5cd8"/>
+  </folder>
+  <folder name="Technology &amp; Physical" id="id-ae1e901bae0a4df1bcd276bfac74779b" type="technology">
+    <element xsi:type="archimate:Node" name="CloudFront CDN" id="el_tech_cdn"/>
+    <element xsi:type="archimate:Node" name="AWS Region eu-west-1" id="el_tech_region"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Production VPC 10.0.0.0/16" id="el_tech_vpc"/>
+    <element xsi:type="archimate:Node" name="Application Load Balancer" id="el_tech_alb"/>
+    <element xsi:type="archimate:Node" name="Availability Zone A" id="el_tech_az_a"/>
+    <element xsi:type="archimate:Node" name="Availability Zone B" id="el_tech_az_b"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Public Subnet 10.0.1.0/24" id="el_tech_subnet_pub_a"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Private App Subnet 10.0.2.0/24" id="el_tech_subnet_app_a"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Private Data Subnet 10.0.3.0/24" id="el_tech_subnet_data_a"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Public Subnet 10.0.11.0/24" id="el_tech_subnet_pub_b"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Private App Subnet 10.0.12.0/24" id="el_tech_subnet_app_b"/>
+    <element xsi:type="archimate:CommunicationNetwork" name="Private Data Subnet 10.0.13.0/24" id="el_tech_subnet_data_b"/>
+    <element xsi:type="archimate:Node" name="Web Tier EC2 (AZ A)" id="el_tech_web_a"/>
+    <element xsi:type="archimate:Node" name="Web Tier EC2 (AZ B)" id="el_tech_web_b"/>
+    <element xsi:type="archimate:Node" name="App Tier EC2 (AZ A)" id="el_tech_app_a"/>
+    <element xsi:type="archimate:Node" name="App Tier EC2 (AZ B)" id="el_tech_app_b"/>
+    <element xsi:type="archimate:Node" name="RDS Primary (AZ A)" id="el_tech_db_primary"/>
+    <element xsi:type="archimate:Node" name="RDS Standby (AZ B)" id="el_tech_db_standby"/>
+    <element xsi:type="archimate:Path" name="Synchronous Multi-AZ Replication" id="el_tech_comm_replication"/>
+    <element xsi:type="archimate:SystemSoftware" name="NGINX Web Server" id="el_tech_sw_nginx"/>
+    <element xsi:type="archimate:SystemSoftware" name="Java Runtime (Spring Boot)" id="el_tech_sw_jvm"/>
+    <element xsi:type="archimate:SystemSoftware" name="PostgreSQL Engine" id="el_tech_sw_postgres"/>
+    <element xsi:type="archimate:TechnologyService" name="Elastic Compute Service" id="el_tech_svc_compute"/>
+    <element xsi:type="archimate:TechnologyService" name="Managed Relational Database Service" id="el_tech_svc_db"/>
+    <element xsi:type="archimate:TechnologyService" name="Object Storage Service (S3)" id="el_tech_svc_storage"/>
+    <element xsi:type="archimate:TechnologyInterface" name="HTTPS Endpoint (443)" id="el_tech_if_https"/>
+    <element xsi:type="archimate:Artifact" name="oms-app.jar" id="el_tech_artifact_oms"/>
+    <element xsi:type="archimate:Artifact" name="portal-web bundle" id="el_tech_artifact_portal"/>
+  </folder>
+  <folder name="Motivation" id="id-7f29e64d82dc47af813f69827d430dbb" type="motivation">
+    <element xsi:type="archimate:Stakeholder" name="Chief Operating Officer" id="el_mot_stk_coo"/>
+    <element xsi:type="archimate:Stakeholder" name="Customer" id="el_mot_stk_customer"/>
+    <element xsi:type="archimate:Stakeholder" name="IT Operations" id="el_mot_stk_ops"/>
+    <element xsi:type="archimate:Stakeholder" name="Enterprise Architect" id="el_mot_stk_ea"/>
+    <element xsi:type="archimate:Driver" name="IT Cost" id="el_mot_drv_cost"/>
+    <element xsi:type="archimate:Driver" name="Time to Market" id="el_mot_drv_ttm"/>
+    <element xsi:type="archimate:Driver" name="Service Availability" id="el_mot_drv_availability"/>
+    <element xsi:type="archimate:Assessment" name="Legacy order platform is monolithic and slow to change" id="el_mot_ass_legacy"/>
+    <element xsi:type="archimate:Assessment" name="Single data centre causes unplanned downtime" id="el_mot_ass_downtime"/>
+    <element xsi:type="archimate:Goal" name="Reduce total cost of ownership by 30%" id="el_mot_goal_cost"/>
+    <element xsi:type="archimate:Goal" name="Scale order intake without service degradation" id="el_mot_goal_scale"/>
+    <element xsi:type="archimate:Goal" name="Improve the customer order experience" id="el_mot_goal_cx"/>
+    <element xsi:type="archimate:Requirement" name="Deploy across at least two availability zones" id="el_mot_req_multiaz"/>
+    <element xsi:type="archimate:Requirement" name="Expose order capture through a REST API" id="el_mot_req_api"/>
+    <element xsi:type="archimate:Requirement" name="Provide real-time order tracking" id="el_mot_req_tracking"/>
+    <element xsi:type="archimate:Constraint" name="Personal data must remain in the EU" id="el_mot_con_gdpr"/>
+    <element xsi:type="archimate:Constraint" name="Programme budget capped at 2M€" id="el_mot_con_budget"/>
+    <element xsi:type="archimate:Principle" name="Cloud First" id="el_prin_cloud_first">
+      <documentation>New workloads run on managed cloud services unless a documented exception applies.</documentation>
+    </element>
+    <element xsi:type="archimate:Principle" name="High Availability by Design" id="el_prin_ha_by_design"/>
+    <element xsi:type="archimate:Principle" name="API First" id="el_prin_api_first"/>
+    <element xsi:type="archimate:Principle" name="Automate Everything" id="el_prin_automate"/>
+    <element xsi:type="archimate:Principle" name="Data Sovereignty" id="el_prin_data_sovereignty"/>
+    <element xsi:type="archimate:Principle" name="Buy Before Build" id="el_prin_buy_before_build"/>
+  </folder>
+  <folder name="Implementation &amp; Migration" id="id-dfd49859a90f44c688cf5f6d8793b0ab" type="implementation_migration">
+    <element xsi:type="archimate:Plateau" name="Plateau 0 - Legacy Order Platform" id="el_impl_plateau_as_is"/>
+    <element xsi:type="archimate:Plateau" name="Plateau 1 - Transition (Dual Run)" id="el_impl_plateau_transition"/>
+    <element xsi:type="archimate:Plateau" name="Plateau 2 - Target AWS Platform" id="el_impl_plateau_target"/>
+    <element xsi:type="archimate:Gap" name="Gap - No Multi-AZ Resilience" id="el_impl_gap_resilience"/>
+    <element xsi:type="archimate:Gap" name="Gap - No Real-Time Stock Visibility" id="el_impl_gap_stock_visibility"/>
+    <element xsi:type="archimate:WorkPackage" name="WP1 Mobilisation" id="el_impl_wp_mobilise"/>
+    <element xsi:type="archimate:WorkPackage" name="WP2 Provision AWS Infrastructure" id="el_impl_wp_infra"/>
+    <element xsi:type="archimate:WorkPackage" name="WP3 Build Order Application" id="el_impl_wp_build_app"/>
+    <element xsi:type="archimate:WorkPackage" name="WP4 Data Migration" id="el_impl_wp_data"/>
+    <element xsi:type="archimate:WorkPackage" name="WP5 Cutover and Hypercare" id="el_impl_wp_cutover"/>
+    <element xsi:type="archimate:Deliverable" name="AWS Landing Zone" id="el_impl_del_landing_zone"/>
+    <element xsi:type="archimate:Deliverable" name="Infrastructure as Code Baseline" id="el_impl_del_infra_iac"/>
+    <element xsi:type="archimate:Deliverable" name="OMS Release 1.0" id="el_impl_del_oms_release"/>
+    <element xsi:type="archimate:Deliverable" name="Migrated Order Data Set" id="el_impl_del_migrated_data"/>
+    <element xsi:type="archimate:Deliverable" name="Cutover Runbook" id="el_impl_del_runbook"/>
+  </folder>
+  <folder name="Other" id="id-2c61df214d644b57b55b4942dbd99c53" type="other"/>
+  <folder name="Relations" id="id-1cdd02b949a546eb9d4677cd0cf0123d" type="relations">
+    <element xsi:type="archimate:CompositionRelationship" id="rel_biz_otc_comp_place" source="el_biz_proc_order_to_cash" target="el_biz_proc_place_order"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_biz_otc_comp_validate" source="el_biz_proc_order_to_cash" target="el_biz_proc_validate_order"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_biz_otc_comp_fulfil" source="el_biz_proc_order_to_cash" target="el_biz_proc_fulfil_order"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_biz_otc_comp_invoice" source="el_biz_proc_order_to_cash" target="el_biz_proc_invoice_payment"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_biz_place_trig_validate" source="el_biz_proc_place_order" target="el_biz_proc_validate_order"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_biz_validate_trig_fulfil" source="el_biz_proc_validate_order" target="el_biz_proc_fulfil_order"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_biz_fulfil_trig_invoice" source="el_biz_proc_fulfil_order" target="el_biz_proc_invoice_payment"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_biz_agent_assign_role" source="el_biz_sales_agent" target="el_biz_role_order_manager"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_biz_role_assign_otc" source="el_biz_role_order_manager" target="el_biz_proc_order_to_cash"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_biz_warehouse_assign_fulfil" source="el_biz_warehouse_op" target="el_biz_proc_fulfil_order"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_biz_otc_real_svc_order_mgmt" source="el_biz_proc_order_to_cash" target="el_biz_svc_order_mgmt"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_biz_fulfil_real_svc_delivery" source="el_biz_proc_fulfil_order" target="el_biz_svc_delivery"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_biz_svc_order_mgmt_used_customer" source="el_biz_svc_order_mgmt" target="el_biz_customer"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_biz_svc_delivery_used_customer" source="el_biz_svc_delivery" target="el_biz_customer"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_biz_if_web_assign_svc" source="el_biz_if_web" target="el_biz_svc_order_mgmt"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_biz_if_call_assign_svc" source="el_biz_if_callcenter" target="el_biz_svc_order_mgmt"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_biz_place_access_order" source="el_biz_proc_place_order" target="el_biz_obj_order"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_biz_validate_access_catalogue" source="el_biz_proc_validate_order" target="el_biz_obj_product_catalogue"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_biz_validate_access_customer_file" source="el_biz_proc_validate_order" target="el_biz_obj_customer_file" accessType="1"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_biz_invoice_access_invoice" source="el_biz_proc_invoice_payment" target="el_biz_obj_invoice"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_app_oms_comp_api" source="el_app_oms" target="el_app_if_order_api"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_func_real_capture" source="el_app_func_order_processing" target="el_app_svc_order_capture"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_func_real_tracking" source="el_app_func_order_processing" target="el_app_svc_order_tracking"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_app_api_assign_capture" source="el_app_if_order_api" target="el_app_svc_order_capture"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_inventory_real_stock" source="el_app_inventory" target="el_app_svc_stock_check"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_payment_real_payment" source="el_app_payment_adapter" target="el_app_svc_payment"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_notification_real_notify" source="el_app_notification" target="el_app_svc_notify"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_app_stock_used_oms" source="el_app_svc_stock_check" target="el_app_oms"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_app_payment_used_oms" source="el_app_svc_payment" target="el_app_oms"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_app_notify_used_oms" source="el_app_svc_notify" target="el_app_oms"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_app_api_used_portal" source="el_app_if_order_api" target="el_app_portal"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_app_capture_used_otc" source="el_app_svc_order_capture" target="el_biz_proc_order_to_cash"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_app_tracking_used_otc" source="el_app_svc_order_tracking" target="el_biz_proc_order_to_cash"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_app_func_access_order" source="el_app_func_order_processing" target="el_data_order"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_app_func_access_invoice" source="el_app_func_order_processing" target="el_data_invoice"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_app_inventory_access_stock" source="el_app_inventory" target="el_data_stock"/>
+    <element xsi:type="archimate:AccessRelationship" id="rel_app_crm_access_customer" source="el_app_crm" target="el_data_customer"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_data_order_real_biz_order" source="el_data_order" target="el_biz_obj_order"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_data_invoice_real_biz_invoice" source="el_data_invoice" target="el_biz_obj_invoice"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_app_data_customer_real_biz_customer_file" source="el_data_customer" target="el_biz_obj_customer_file"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_region_comp_az_a" source="el_tech_region" target="el_tech_az_a"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_region_comp_az_b" source="el_tech_region" target="el_tech_az_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_region_assoc_vpc" source="el_tech_region" target="el_tech_vpc"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_vpc_comp_subnet_pub_a" source="el_tech_vpc" target="el_tech_subnet_pub_a"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_vpc_comp_subnet_app_a" source="el_tech_vpc" target="el_tech_subnet_app_a"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_vpc_comp_subnet_data_a" source="el_tech_vpc" target="el_tech_subnet_data_a"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_vpc_comp_subnet_pub_b" source="el_tech_vpc" target="el_tech_subnet_pub_b"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_vpc_comp_subnet_app_b" source="el_tech_vpc" target="el_tech_subnet_app_b"/>
+    <element xsi:type="archimate:CompositionRelationship" id="rel_tech_vpc_comp_subnet_data_b" source="el_tech_vpc" target="el_tech_subnet_data_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_az_a_assoc_subnet_pub" source="el_tech_az_a" target="el_tech_subnet_pub_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_az_a_assoc_subnet_app" source="el_tech_az_a" target="el_tech_subnet_app_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_az_a_assoc_subnet_data" source="el_tech_az_a" target="el_tech_subnet_data_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_az_b_assoc_subnet_pub" source="el_tech_az_b" target="el_tech_subnet_pub_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_az_b_assoc_subnet_app" source="el_tech_az_b" target="el_tech_subnet_app_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_az_b_assoc_subnet_data" source="el_tech_az_b" target="el_tech_subnet_data_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_subnet_pub_a_assoc_web_a" source="el_tech_subnet_pub_a" target="el_tech_web_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_subnet_app_a_assoc_app_a" source="el_tech_subnet_app_a" target="el_tech_app_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_subnet_data_a_assoc_db_primary" source="el_tech_subnet_data_a" target="el_tech_db_primary"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_subnet_pub_b_assoc_web_b" source="el_tech_subnet_pub_b" target="el_tech_web_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_subnet_app_b_assoc_app_b" source="el_tech_subnet_app_b" target="el_tech_app_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_subnet_data_b_assoc_db_standby" source="el_tech_subnet_data_b" target="el_tech_db_standby"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_cdn_assoc_alb" source="el_tech_cdn" target="el_tech_alb"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_alb_assoc_web_a" source="el_tech_alb" target="el_tech_web_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_alb_assoc_web_b" source="el_tech_alb" target="el_tech_web_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_web_a_assoc_app_a" source="el_tech_web_a" target="el_tech_app_a"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_web_b_assoc_app_b" source="el_tech_web_b" target="el_tech_app_b"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_app_a_assoc_db_primary" source="el_tech_app_a" target="el_tech_db_primary"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_app_b_assoc_db_primary" source="el_tech_app_b" target="el_tech_db_primary"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_db_primary_assoc_replication" source="el_tech_db_primary" target="el_tech_comm_replication"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_tech_db_standby_assoc_replication" source="el_tech_db_standby" target="el_tech_comm_replication"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_web_a_assign_nginx" source="el_tech_web_a" target="el_tech_sw_nginx"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_web_b_assign_nginx" source="el_tech_web_b" target="el_tech_sw_nginx"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_app_a_assign_jvm" source="el_tech_app_a" target="el_tech_sw_jvm"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_app_b_assign_jvm" source="el_tech_app_b" target="el_tech_sw_jvm"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_db_primary_assign_postgres" source="el_tech_db_primary" target="el_tech_sw_postgres"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_db_standby_assign_postgres" source="el_tech_db_standby" target="el_tech_sw_postgres"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_app_a_assign_artifact_oms" source="el_tech_app_a" target="el_tech_artifact_oms"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_app_b_assign_artifact_oms" source="el_tech_app_b" target="el_tech_artifact_oms"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_web_a_assign_artifact_portal" source="el_tech_web_a" target="el_tech_artifact_portal"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_web_b_assign_artifact_portal" source="el_tech_web_b" target="el_tech_artifact_portal"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_app_a_real_svc_compute" source="el_tech_app_a" target="el_tech_svc_compute"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_app_b_real_svc_compute" source="el_tech_app_b" target="el_tech_svc_compute"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_db_primary_real_svc_db" source="el_tech_db_primary" target="el_tech_svc_db"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_db_standby_real_svc_db" source="el_tech_db_standby" target="el_tech_svc_db"/>
+    <element xsi:type="archimate:AssignmentRelationship" id="rel_tech_if_https_assign_svc_compute" source="el_tech_if_https" target="el_tech_svc_compute"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_tech_svc_compute_used_oms" source="el_tech_svc_compute" target="el_app_oms"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_tech_svc_db_used_oms" source="el_tech_svc_db" target="el_app_oms"/>
+    <element xsi:type="archimate:ServingRelationship" id="rel_tech_svc_storage_used_portal" source="el_tech_svc_storage" target="el_app_portal"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_artifact_oms_real_oms" source="el_tech_artifact_oms" target="el_app_oms"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_artifact_portal_real_portal" source="el_tech_artifact_portal" target="el_app_portal"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_tech_region_real_req_multiaz" source="el_tech_region" target="el_mot_req_multiaz"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_impl_as_is_trig_transition" source="el_impl_plateau_as_is" target="el_impl_plateau_transition"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_impl_transition_trig_target" source="el_impl_plateau_transition" target="el_impl_plateau_target"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_impl_as_is_assoc_gap_resilience" source="el_impl_plateau_as_is" target="el_impl_gap_resilience"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_impl_as_is_assoc_gap_stock" source="el_impl_plateau_as_is" target="el_impl_gap_stock_visibility"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_impl_wp1_trig_wp2" source="el_impl_wp_mobilise" target="el_impl_wp_infra"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_impl_wp2_trig_wp3" source="el_impl_wp_infra" target="el_impl_wp_build_app"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_impl_wp3_trig_wp4" source="el_impl_wp_build_app" target="el_impl_wp_data"/>
+    <element xsi:type="archimate:TriggeringRelationship" id="rel_impl_wp4_trig_wp5" source="el_impl_wp_data" target="el_impl_wp_cutover"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_wp1_real_landing_zone" source="el_impl_wp_mobilise" target="el_impl_del_landing_zone"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_wp2_real_infra_iac" source="el_impl_wp_infra" target="el_impl_del_infra_iac"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_wp3_real_oms_release" source="el_impl_wp_build_app" target="el_impl_del_oms_release"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_wp4_real_migrated_data" source="el_impl_wp_data" target="el_impl_del_migrated_data"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_wp5_real_runbook" source="el_impl_wp_cutover" target="el_impl_del_runbook"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_landing_zone_real_transition" source="el_impl_del_landing_zone" target="el_impl_plateau_transition"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_infra_iac_real_target" source="el_impl_del_infra_iac" target="el_impl_plateau_target"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_oms_release_real_target" source="el_impl_del_oms_release" target="el_impl_plateau_target"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_migrated_data_real_target" source="el_impl_del_migrated_data" target="el_impl_plateau_target"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_impl_runbook_real_target" source="el_impl_del_runbook" target="el_impl_plateau_target"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_mot_coo_assoc_cost" source="el_mot_stk_coo" target="el_mot_drv_cost"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_mot_customer_assoc_ttm" source="el_mot_stk_customer" target="el_mot_drv_ttm"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_mot_ops_assoc_availability" source="el_mot_stk_ops" target="el_mot_drv_availability"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_mot_ea_assoc_availability" source="el_mot_stk_ea" target="el_mot_drv_availability"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_mot_cost_assoc_ass_legacy" source="el_mot_drv_cost" target="el_mot_ass_legacy"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_mot_availability_assoc_ass_downtime" source="el_mot_drv_availability" target="el_mot_ass_downtime"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="rel_mot_goal_cost_infl_drv_cost" source="el_mot_goal_cost" target="el_mot_drv_cost"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="rel_mot_goal_scale_infl_drv_availability" source="el_mot_goal_scale" target="el_mot_drv_availability"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="rel_mot_goal_cx_infl_drv_ttm" source="el_mot_goal_cx" target="el_mot_drv_ttm"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_mot_req_multiaz_real_goal_scale" source="el_mot_req_multiaz" target="el_mot_goal_scale"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_mot_req_api_real_goal_cx" source="el_mot_req_api" target="el_mot_goal_cx"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_mot_req_tracking_real_goal_cx" source="el_mot_req_tracking" target="el_mot_goal_cx"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="rel_mot_con_gdpr_infl_req_multiaz" source="el_mot_con_gdpr" target="el_mot_req_multiaz"/>
+    <element xsi:type="archimate:InfluenceRelationship" id="rel_mot_con_budget_infl_goal_cost" source="el_mot_con_budget" target="el_mot_goal_cost"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_mot_api_if_real_req_api" source="el_app_if_order_api" target="el_mot_req_api"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_mot_tracking_svc_real_req_tracking" source="el_app_svc_order_tracking" target="el_mot_req_tracking"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_prin_ea_assoc_cloud_first" source="el_mot_stk_ea" target="el_prin_cloud_first"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_prin_ea_assoc_ha" source="el_mot_stk_ea" target="el_prin_ha_by_design"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_prin_ea_assoc_api_first" source="el_mot_stk_ea" target="el_prin_api_first"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_prin_ea_assoc_automate" source="el_mot_stk_ea" target="el_prin_automate"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_prin_ea_assoc_data_sovereignty" source="el_mot_stk_ea" target="el_prin_data_sovereignty"/>
+    <element xsi:type="archimate:AssociationRelationship" id="rel_prin_ea_assoc_buy_before_build" source="el_mot_stk_ea" target="el_prin_buy_before_build"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_cloud_first_real_goal_cost" source="el_prin_cloud_first" target="el_mot_goal_cost"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_automate_real_goal_cost" source="el_prin_automate" target="el_mot_goal_cost"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_buy_before_build_real_goal_cost" source="el_prin_buy_before_build" target="el_mot_goal_cost"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_ha_real_goal_scale" source="el_prin_ha_by_design" target="el_mot_goal_scale"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_api_first_real_goal_cx" source="el_prin_api_first" target="el_mot_goal_cx"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_req_multiaz_real_ha" source="el_mot_req_multiaz" target="el_prin_ha_by_design"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_req_api_real_api_first" source="el_mot_req_api" target="el_prin_api_first"/>
+    <element xsi:type="archimate:RealizationRelationship" id="rel_prin_con_gdpr_real_data_sovereignty" source="el_mot_con_gdpr" target="el_prin_data_sovereignty"/>
+    <element xsi:type="archimate:RealizationRelationship" id="id-a80059b6ee964a54a3d53f223ce3a0b1" source="el_app_oms" target="el_app_func_order_processing"/>
+  </folder>
+  <folder name="Views" id="id-b25754e8c9a74c9dbf2549fc922cbe9c" type="diagrams">
+    <element xsi:type="archimate:ArchimateDiagramModel" name="1 - Business Layer" id="view_business_layer">
+      <child xsi:type="archimate:DiagramObject" id="n_b_customer" targetConnections="c_b_svc_customer c_b_delivery_customer" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_customer">
+        <bounds x="-144" y="145" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_sales_agent" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_sales_agent">
+        <bounds x="-144" y="468" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_agent_role" lineColor="#000000" source="n_b_sales_agent" target="n_b_role_order_manager" archimateRelationship="rel_biz_agent_assign_role"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_warehouse_op" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_warehouse_op">
+        <bounds x="-144" y="636" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_warehouse_fulfil" lineColor="#000000" source="n_b_warehouse_op" target="n_b_fulfil" archimateRelationship="rel_biz_warehouse_assign_fulfil">
+          <bendpoint startX="918" startY="6" endX="-85" endY="174"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_role_order_manager" targetConnections="c_b_agent_role" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_role_order_manager">
+        <bounds x="60" y="468" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_role_otc" lineColor="#000000" source="n_b_role_order_manager" target="n_b_otc" archimateRelationship="rel_biz_role_assign_otc"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_if_web" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_if_web">
+        <bounds x="252" y="240" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_web_svc" lineColor="#000000" source="n_b_if_web" target="n_b_svc_order_mgmt" archimateRelationship="rel_biz_if_web_assign_svc"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_if_callcenter" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_if_callcenter">
+        <bounds x="252" y="324" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_call_svc" lineColor="#000000" source="n_b_if_callcenter" target="n_b_svc_order_mgmt" archimateRelationship="rel_biz_if_call_assign_svc"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_svc_order_mgmt" targetConnections="c_b_otc_svc c_b_web_svc c_b_call_svc" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_svc_order_mgmt">
+        <bounds x="492" y="276" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_svc_customer" lineColor="#000000" source="n_b_svc_order_mgmt" target="n_b_customer" archimateRelationship="rel_biz_svc_order_mgmt_used_customer">
+          <bendpoint startX="-150" startY="-114" endX="486" endY="17"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_svc_delivery" targetConnections="c_b_fulfil_svc_delivery" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_svc_delivery">
+        <bounds x="840" y="348" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_delivery_customer" lineColor="#000000" source="n_b_svc_delivery" target="n_b_customer" archimateRelationship="rel_biz_svc_delivery_used_customer">
+          <bendpoint startX="-126" startY="-210" endX="858" endY="-7"/>
+        </sourceConnection>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_otc" targetConnections="c_b_role_otc" lineColor="#5c5c5c" fillColor="#ffda80" archimateElement="el_biz_proc_order_to_cash">
+        <bounds x="348" y="456" width="973" height="97"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_b_otc_svc" lineColor="#000000" source="n_b_otc" target="n_b_svc_order_mgmt" archimateRelationship="rel_biz_otc_real_svc_order_mgmt"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-f4a77f65dc964c4a82b4f9db301aa9a0" lineColor="#000000" source="n_b_otc" target="n_b_place" archimateRelationship="rel_biz_otc_comp_place"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e841d493390641c89074490e0b0f1b45" lineColor="#000000" source="n_b_otc" target="n_b_validate" archimateRelationship="rel_biz_otc_comp_validate"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-254d6de989274f71aad87bec99195acd" lineColor="#000000" source="n_b_otc" target="n_b_fulfil" archimateRelationship="rel_biz_otc_comp_fulfil"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-bcd275111a734b4c92e694e48da5cb6f" lineColor="#000000" source="n_b_otc" target="n_b_invoice" archimateRelationship="rel_biz_otc_comp_invoice"/>
+        <child xsi:type="archimate:DiagramObject" id="n_b_place" targetConnections="id-f4a77f65dc964c4a82b4f9db301aa9a0" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_proc_place_order" type="1">
+          <bounds x="12" y="12" width="170" height="60"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_place_validate" lineColor="#000000" source="n_b_place" target="n_b_validate" archimateRelationship="rel_biz_place_trig_validate"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_place_order_obj" lineColor="#000000" source="n_b_place" target="n_b_obj_order" archimateRelationship="rel_biz_place_access_order"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n_b_fulfil" targetConnections="c_b_warehouse_fulfil c_b_validate_fulfil id-254d6de989274f71aad87bec99195acd" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_proc_fulfil_order" type="1">
+          <bounds x="516" y="12" width="170" height="60"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_fulfil_invoice" lineColor="#000000" source="n_b_fulfil" target="n_b_invoice" archimateRelationship="rel_biz_fulfil_trig_invoice"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_fulfil_svc_delivery" lineColor="#000000" source="n_b_fulfil" target="n_b_svc_delivery" archimateRelationship="rel_biz_fulfil_real_svc_delivery"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n_b_invoice" targetConnections="c_b_fulfil_invoice id-bcd275111a734b4c92e694e48da5cb6f" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_proc_invoice_payment" type="1">
+          <bounds x="768" y="12" width="170" height="60"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_invoice_obj" lineColor="#000000" source="n_b_invoice" target="n_b_obj_invoice" archimateRelationship="rel_biz_invoice_access_invoice"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n_b_validate" targetConnections="c_b_place_validate id-e841d493390641c89074490e0b0f1b45" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_proc_validate_order" type="1">
+          <bounds x="252" y="12" width="170" height="60"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_validate_fulfil" lineColor="#000000" source="n_b_validate" target="n_b_fulfil" archimateRelationship="rel_biz_validate_trig_fulfil"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_validate_catalogue" lineColor="#000000" source="n_b_validate" target="n_b_obj_catalogue" archimateRelationship="rel_biz_validate_access_catalogue"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_b_validate_customer_file" lineColor="#000000" source="n_b_validate" target="n_b_obj_customer_file" archimateRelationship="rel_biz_validate_access_customer_file"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_obj_order" targetConnections="c_b_place_order_obj" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_obj_order">
+        <bounds x="288" y="588" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_obj_customer_file" targetConnections="c_b_validate_customer_file" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_obj_customer_file">
+        <bounds x="479" y="588" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_obj_invoice" targetConnections="c_b_invoice_obj" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_obj_invoice">
+        <bounds x="1087" y="588" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_b_obj_catalogue" targetConnections="c_b_validate_catalogue" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_obj_product_catalogue">
+        <bounds x="671" y="588" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <documentation>Actors, channels, business services, the order-to-cash process and its business objects.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="2 - Application Layer" id="view_application_layer">
+      <child xsi:type="archimate:DiagramObject" id="n_a_otc" targetConnections="c_a_capture_otc c_a_tracking_otc" lineColor="#5c5c5c" fillColor="#ffda80" textPosition="1" archimateElement="el_biz_proc_order_to_cash" type="1">
+        <bounds x="240" y="180" width="433" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_svc_capture" targetConnections="c_a_func_capture c_a_api_capture" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_svc_order_capture">
+        <bounds x="480" y="312" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_capture_otc" lineColor="#000000" source="n_a_svc_capture" target="n_a_otc" archimateRelationship="rel_app_capture_used_otc"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_svc_tracking" targetConnections="c_a_func_tracking" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_svc_order_tracking">
+        <bounds x="253" y="312" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_tracking_otc" lineColor="#000000" source="n_a_svc_tracking" target="n_a_otc" archimateRelationship="rel_app_tracking_used_otc"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_svc_stock" targetConnections="c_a_inventory_stock" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_svc_stock_check">
+        <bounds x="1020" y="559" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_stock_oms" lineColor="#000000" source="n_a_svc_stock" target="n_a_oms" archimateRelationship="rel_app_stock_used_oms"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_svc_payment" targetConnections="c_a_payment_svc" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_svc_payment">
+        <bounds x="372" y="559" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_payment_oms" lineColor="#000000" source="n_a_svc_payment" target="n_a_oms" archimateRelationship="rel_app_payment_used_oms"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_svc_notify" targetConnections="c_a_notification_svc" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_svc_notify">
+        <bounds x="804" y="559" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_notify_oms" lineColor="#000000" source="n_a_svc_notify" target="n_a_oms" archimateRelationship="rel_app_notify_used_oms"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_portal" targetConnections="c_a_api_portal" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_portal">
+        <bounds x="600" y="648" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_oms" targetConnections="c_a_stock_oms c_a_payment_oms c_a_notify_oms" lineColor="#5c5c5c" fillColor="#9ae1f7" archimateElement="el_app_oms">
+        <bounds x="384" y="408" width="841" height="133"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-f4ae9579c28940d7883335d09c3849f9" lineColor="#000000" source="n_a_oms" target="n_a_if_order_api" archimateRelationship="rel_app_oms_comp_api"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-60837f9b7fc545b090523f24b53d04c9" source="n_a_oms" target="n_a_func_order_processing" archimateRelationship="id-a80059b6ee964a54a3d53f223ce3a0b1"/>
+        <child xsi:type="archimate:DiagramObject" id="n_a_if_order_api" targetConnections="id-f4ae9579c28940d7883335d09c3849f9" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_if_order_api">
+          <bounds x="216" y="36" width="170" height="60"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_a_api_capture" lineColor="#000000" source="n_a_if_order_api" target="n_a_svc_capture" archimateRelationship="rel_app_api_assign_capture"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_a_api_portal" lineColor="#000000" source="n_a_if_order_api" target="n_a_portal" archimateRelationship="rel_app_api_used_portal"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n_a_func_order_processing" targetConnections="id-60837f9b7fc545b090523f24b53d04c9" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_func_order_processing">
+          <bounds x="24" y="36" width="170" height="60"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_a_func_capture" lineColor="#000000" source="n_a_func_order_processing" target="n_a_svc_capture" archimateRelationship="rel_app_func_real_capture"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_a_func_tracking" lineColor="#000000" source="n_a_func_order_processing" target="n_a_svc_tracking" archimateRelationship="rel_app_func_real_tracking"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_a_func_data_order" lineColor="#000000" source="n_a_func_order_processing" target="n_a_data_order" archimateRelationship="rel_app_func_access_order"/>
+          <sourceConnection xsi:type="archimate:Connection" id="c_a_func_data_invoice" lineColor="#000000" source="n_a_func_order_processing" target="n_a_data_invoice" archimateRelationship="rel_app_func_access_invoice"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_inventory" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_inventory">
+        <bounds x="1020" y="648" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_inventory_stock" lineColor="#000000" source="n_a_inventory" target="n_a_svc_stock" archimateRelationship="rel_app_inventory_real_stock"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_inventory_data_stock" lineColor="#000000" source="n_a_inventory" target="n_a_data_stock" archimateRelationship="rel_app_inventory_access_stock"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_payment_adapter" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_payment_adapter">
+        <bounds x="372" y="648" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_payment_svc" lineColor="#000000" source="n_a_payment_adapter" target="n_a_svc_payment" archimateRelationship="rel_app_payment_real_payment"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_notification" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_notification">
+        <bounds x="804" y="648" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_notification_svc" lineColor="#000000" source="n_a_notification" target="n_a_svc_notify" archimateRelationship="rel_app_notification_real_notify"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_crm" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_app_crm">
+        <bounds x="600" y="828" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_a_crm_data_customer" lineColor="#000000" source="n_a_crm" target="n_a_data_customer" archimateRelationship="rel_app_crm_access_customer"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_data_order" targetConnections="c_a_func_data_order" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_data_order">
+        <bounds x="168" y="420" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_data_customer" targetConnections="c_a_crm_data_customer" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_data_customer">
+        <bounds x="600" y="744" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_data_stock" targetConnections="c_a_inventory_data_stock" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_data_stock">
+        <bounds x="1020" y="744" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_a_data_invoice" targetConnections="c_a_func_data_invoice" lineColor="#5c5c5c" fillColor="#9ae1f7" textPosition="1" archimateElement="el_data_invoice">
+        <bounds x="168" y="491" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <documentation>Application components, services, interfaces and data objects supporting order-to-cash.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="3 - Technology Layer - AWS Three-Tier, Two Availability Zones" id="view_technology_aws">
+      <child xsi:type="archimate:DiagramObject" id="n_t_cdn" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_cdn">
+        <bounds x="1788" y="36" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_t_cdn_alb" lineColor="#000000" source="n_t_cdn" target="n_t_alb" archimateRelationship="rel_tech_cdn_assoc_alb"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_region" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_region">
+        <bounds x="1092" y="108" width="2832" height="984"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-722e95958ac74a4c8f29ac271ba964bc" lineColor="#000000" source="n_t_region" target="n_t_vpc" archimateRelationship="rel_tech_region_assoc_vpc"/>
+        <child xsi:type="archimate:DiagramObject" id="n_t_vpc" targetConnections="id-722e95958ac74a4c8f29ac271ba964bc" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_vpc">
+          <bounds x="36" y="36" width="2520" height="850"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <child xsi:type="archimate:DiagramObject" id="n_t_alb" targetConnections="c_t_cdn_alb" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_alb">
+            <bounds x="2090" y="228" width="220" height="60"/>
+            <feature name="deriveElementLineColor" value="false"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c_t_alb_web_a" lineColor="#000000" source="n_t_alb" target="n_t_web_a" archimateRelationship="rel_tech_alb_assoc_web_a"/>
+            <sourceConnection xsi:type="archimate:Connection" id="c_t_alb_web_b" lineColor="#000000" source="n_t_alb" target="n_t_web_b" archimateRelationship="rel_tech_alb_assoc_web_b"/>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n_t_az_a" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_az_a">
+            <bounds x="24" y="36" width="684" height="724"/>
+            <feature name="deriveElementLineColor" value="false"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-f179ba6c6a71414097c3fda14046a3e1" lineColor="#000000" source="n_t_az_a" target="n_t_subnet_pub_a" archimateRelationship="rel_tech_az_a_assoc_subnet_pub"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-02023809d1aa4fafba55b0ffe93cfcb6" lineColor="#000000" source="n_t_az_a" target="n_t_subnet_app_a" archimateRelationship="rel_tech_az_a_assoc_subnet_app"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-cca681a8cad04e7293a0b5fad1de1ae6" lineColor="#000000" source="n_t_az_a" target="n_t_subnet_data_a" archimateRelationship="rel_tech_az_a_assoc_subnet_data"/>
+            <child xsi:type="archimate:DiagramObject" id="n_t_subnet_pub_a" targetConnections="id-f179ba6c6a71414097c3fda14046a3e1" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_pub_a">
+              <bounds x="24" y="48" width="472" height="434"/>
+              <feature name="deriveElementLineColor" value="false"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-02cb0930468044fc97ff1e2ce09622a8" lineColor="#000000" source="n_t_subnet_pub_a" target="n_t_web_a" archimateRelationship="rel_tech_subnet_pub_a_assoc_web_a"/>
+              <child xsi:type="archimate:DiagramObject" id="n_t_web_a" targetConnections="c_t_alb_web_a id-02cb0930468044fc97ff1e2ce09622a8" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_web_a">
+                <bounds x="60" y="360" width="200" height="55"/>
+                <feature name="deriveElementLineColor" value="false"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_web_a_app_a" lineColor="#000000" source="n_t_web_a" target="n_t_app_a" archimateRelationship="rel_tech_web_a_assoc_app_a"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_web_a_nginx" lineColor="#000000" source="n_t_web_a" target="n_t_sw_nginx" archimateRelationship="rel_tech_web_a_assign_nginx"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_web_a_artifact" lineColor="#000000" source="n_t_web_a" target="n_t_artifact_portal" archimateRelationship="rel_tech_web_a_assign_artifact_portal"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="n_t_subnet_app_a" targetConnections="id-02023809d1aa4fafba55b0ffe93cfcb6" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_app_a">
+              <bounds x="96" y="502" width="400" height="90"/>
+              <feature name="deriveElementLineColor" value="false"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-b37a0b83390c40378fb27deedd8dcc64" lineColor="#000000" source="n_t_subnet_app_a" target="n_t_app_a" archimateRelationship="rel_tech_subnet_app_a_assoc_app_a"/>
+              <child xsi:type="archimate:DiagramObject" id="n_t_app_a" targetConnections="c_t_web_a_app_a id-b37a0b83390c40378fb27deedd8dcc64" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_app_a">
+                <bounds y="-135" width="200" height="55"/>
+                <feature name="deriveElementLineColor" value="false"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_a_db" lineColor="#000000" source="n_t_app_a" target="n_t_db_primary" archimateRelationship="rel_tech_app_a_assoc_db_primary"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_a_jvm" lineColor="#000000" source="n_t_app_a" target="n_t_sw_jvm" archimateRelationship="rel_tech_app_a_assign_jvm"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_a_artifact" lineColor="#000000" source="n_t_app_a" target="n_t_artifact_oms" archimateRelationship="rel_tech_app_a_assign_artifact_oms"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_a_svc_compute" lineColor="#000000" source="n_t_app_a" target="n_t_svc_compute" archimateRelationship="rel_tech_app_a_real_svc_compute"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="n_t_subnet_data_a" targetConnections="id-cca681a8cad04e7293a0b5fad1de1ae6" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_data_a">
+              <bounds x="96" y="612" width="400" height="90"/>
+              <feature name="deriveElementLineColor" value="false"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-136732075f6c44f49a3308df90da713f" lineColor="#000000" source="n_t_subnet_data_a" target="n_t_db_primary" archimateRelationship="rel_tech_subnet_data_a_assoc_db_primary"/>
+              <child xsi:type="archimate:DiagramObject" id="n_t_db_primary" targetConnections="c_t_app_a_db c_t_app_b_db id-136732075f6c44f49a3308df90da713f" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_db_primary">
+                <bounds y="-245" width="200" height="55"/>
+                <feature name="deriveElementLineColor" value="false"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_db_primary_repl" lineColor="#000000" source="n_t_db_primary" target="n_t_replication" archimateRelationship="rel_tech_db_primary_assoc_replication"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_db_primary_pg" lineColor="#000000" source="n_t_db_primary" target="n_t_sw_postgres" archimateRelationship="rel_tech_db_primary_assign_postgres"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_db_primary_svc_db" lineColor="#000000" source="n_t_db_primary" target="n_t_svc_db" archimateRelationship="rel_tech_db_primary_real_svc_db"/>
+              </child>
+            </child>
+          </child>
+          <child xsi:type="archimate:DiagramObject" id="n_t_az_b" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_az_b">
+            <bounds x="1980" y="336" width="440" height="400"/>
+            <feature name="deriveElementLineColor" value="false"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-cc1771af18274688a0aa7370d46113e1" lineColor="#000000" source="n_t_az_b" target="n_t_subnet_pub_b" archimateRelationship="rel_tech_az_b_assoc_subnet_pub"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-dbc1731d98a24115ab8a740cc0aed718" lineColor="#000000" source="n_t_az_b" target="n_t_subnet_app_b" archimateRelationship="rel_tech_az_b_assoc_subnet_app"/>
+            <sourceConnection xsi:type="archimate:Connection" id="id-5cfb3b16a6634ac78e5969e5f22cd76f" lineColor="#000000" source="n_t_az_b" target="n_t_subnet_data_b" archimateRelationship="rel_tech_az_b_assoc_subnet_data"/>
+            <child xsi:type="archimate:DiagramObject" id="n_t_subnet_pub_b" targetConnections="id-cc1771af18274688a0aa7370d46113e1" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_pub_b">
+              <bounds x="-480" y="-60" width="400" height="90"/>
+              <feature name="deriveElementLineColor" value="false"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-0c236180594f4cf0b629ff10f689a318" lineColor="#000000" source="n_t_subnet_pub_b" target="n_t_web_b" archimateRelationship="rel_tech_subnet_pub_b_assoc_web_b"/>
+              <child xsi:type="archimate:DiagramObject" id="n_t_web_b" targetConnections="c_t_alb_web_b id-0c236180594f4cf0b629ff10f689a318" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_web_b">
+                <bounds y="-25" width="200" height="55"/>
+                <feature name="deriveElementLineColor" value="false"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_web_b_app_b" lineColor="#000000" source="n_t_web_b" target="n_t_app_b" archimateRelationship="rel_tech_web_b_assoc_app_b"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_web_b_nginx" lineColor="#000000" source="n_t_web_b" target="n_t_sw_nginx" archimateRelationship="rel_tech_web_b_assign_nginx"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_web_b_artifact" lineColor="#000000" source="n_t_web_b" target="n_t_artifact_portal" archimateRelationship="rel_tech_web_b_assign_artifact_portal"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="n_t_subnet_app_b" targetConnections="id-dbc1731d98a24115ab8a740cc0aed718" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_app_b">
+              <bounds x="-480" y="50" width="400" height="90"/>
+              <feature name="deriveElementLineColor" value="false"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-d8e77d7a5ab44d6e97ad82b9630bd00b" lineColor="#000000" source="n_t_subnet_app_b" target="n_t_app_b" archimateRelationship="rel_tech_subnet_app_b_assoc_app_b"/>
+              <child xsi:type="archimate:DiagramObject" id="n_t_app_b" targetConnections="c_t_web_b_app_b id-d8e77d7a5ab44d6e97ad82b9630bd00b" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_app_b">
+                <bounds y="-135" width="200" height="55"/>
+                <feature name="deriveElementLineColor" value="false"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_b_db" lineColor="#000000" source="n_t_app_b" target="n_t_db_primary" archimateRelationship="rel_tech_app_b_assoc_db_primary"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_b_jvm" lineColor="#000000" source="n_t_app_b" target="n_t_sw_jvm" archimateRelationship="rel_tech_app_b_assign_jvm"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_b_artifact" lineColor="#000000" source="n_t_app_b" target="n_t_artifact_oms" archimateRelationship="rel_tech_app_b_assign_artifact_oms"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_app_b_svc_compute" lineColor="#000000" source="n_t_app_b" target="n_t_svc_compute" archimateRelationship="rel_tech_app_b_real_svc_compute"/>
+              </child>
+            </child>
+            <child xsi:type="archimate:DiagramObject" id="n_t_subnet_data_b" targetConnections="id-5cfb3b16a6634ac78e5969e5f22cd76f" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_data_b">
+              <bounds x="-480" y="160" width="400" height="90"/>
+              <feature name="deriveElementLineColor" value="false"/>
+              <sourceConnection xsi:type="archimate:Connection" id="id-9fe33585e9d84e26bd4aeedddb9e8de4" lineColor="#000000" source="n_t_subnet_data_b" target="n_t_db_standby" archimateRelationship="rel_tech_subnet_data_b_assoc_db_standby"/>
+              <child xsi:type="archimate:DiagramObject" id="n_t_db_standby" targetConnections="id-9fe33585e9d84e26bd4aeedddb9e8de4" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_db_standby">
+                <bounds y="-245" width="200" height="55"/>
+                <feature name="deriveElementLineColor" value="false"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_db_standby_repl" lineColor="#000000" source="n_t_db_standby" target="n_t_replication" archimateRelationship="rel_tech_db_standby_assoc_replication"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_db_standby_pg" lineColor="#000000" source="n_t_db_standby" target="n_t_sw_postgres" archimateRelationship="rel_tech_db_standby_assign_postgres"/>
+                <sourceConnection xsi:type="archimate:Connection" id="c_t_db_standby_svc_db" lineColor="#000000" source="n_t_db_standby" target="n_t_svc_db" archimateRelationship="rel_tech_db_standby_real_svc_db"/>
+              </child>
+            </child>
+          </child>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="n_t_replication" targetConnections="c_t_db_primary_repl c_t_db_standby_repl" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_comm_replication">
+          <bounds x="504" y="906" width="240" height="55"/>
+          <feature name="deriveElementLineColor" value="false"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_svc_compute" targetConnections="c_t_app_a_svc_compute c_t_app_b_svc_compute c_t_https_svc_compute" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_svc_compute">
+        <bounds x="864" y="1152" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_svc_db" targetConnections="c_t_db_primary_svc_db c_t_db_standby_svc_db" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_svc_db">
+        <bounds x="1476" y="1254" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_svc_storage" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_svc_storage">
+        <bounds x="1696" y="1254" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_if_https" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_if_https">
+        <bounds x="696" y="900" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_t_https_svc_compute" lineColor="#000000" source="n_t_if_https" target="n_t_svc_compute" archimateRelationship="rel_tech_if_https_assign_svc_compute"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_sw_nginx" targetConnections="c_t_web_a_nginx c_t_web_b_nginx" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_sw_nginx">
+        <bounds x="672" y="228" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_sw_jvm" targetConnections="c_t_app_a_jvm c_t_app_b_jvm" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_sw_jvm">
+        <bounds x="696" y="528" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_sw_postgres" targetConnections="c_t_db_primary_pg c_t_db_standby_pg" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_sw_postgres">
+        <bounds x="684" y="612" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_artifact_oms" targetConnections="c_t_app_a_artifact c_t_app_b_artifact" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_artifact_oms">
+        <bounds x="708" y="708" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_t_artifact_portal" targetConnections="c_t_web_a_artifact c_t_web_b_artifact" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_artifact_portal">
+        <bounds x="732" y="804" width="200" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <documentation>Three-tier deployment (web, application, data) spread across two availability zones inside a single VPC, fronted by CloudFront and an Application Load Balancer, with synchronous database replication between zones.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="4 - Implementation and Migration" id="view_implementation_migration">
+      <child xsi:type="archimate:DiagramObject" id="n_i_plateau_as_is" lineColor="#5c5c5c" fillColor="#0f999c" textPosition="1" archimateElement="el_impl_plateau_as_is">
+        <bounds x="12" y="324" width="240" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_as_is_transition" lineColor="#000000" source="n_i_plateau_as_is" target="n_i_plateau_transition" archimateRelationship="rel_impl_as_is_trig_transition"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_as_is_gap_resilience" lineColor="#000000" source="n_i_plateau_as_is" target="n_i_gap_resilience" archimateRelationship="rel_impl_as_is_assoc_gap_resilience"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_as_is_gap_stock" lineColor="#000000" source="n_i_plateau_as_is" target="n_i_gap_stock" archimateRelationship="rel_impl_as_is_assoc_gap_stock"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_plateau_transition" targetConnections="c_i_as_is_transition c_i_landing_zone_transition" lineColor="#5c5c5c" fillColor="#0f999c" textPosition="1" archimateElement="el_impl_plateau_transition">
+        <bounds x="288" y="324" width="240" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_transition_target" lineColor="#000000" source="n_i_plateau_transition" target="n_i_plateau_target" archimateRelationship="rel_impl_transition_trig_target"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_plateau_target" targetConnections="c_i_transition_target c_i_infra_iac_target c_i_oms_release_target c_i_migrated_data_target c_i_runbook_target" lineColor="#5c5c5c" fillColor="#0f999c" textPosition="1" archimateElement="el_impl_plateau_target">
+        <bounds x="720" y="324" width="240" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_gap_resilience" targetConnections="c_i_as_is_gap_resilience" lineColor="#5c5c5c" fillColor="#0f999c" textPosition="1" archimateElement="el_impl_gap_resilience">
+        <bounds x="-132" y="432" width="240" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_gap_stock" targetConnections="c_i_as_is_gap_stock" lineColor="#5c5c5c" fillColor="#0f999c" textPosition="1" archimateElement="el_impl_gap_stock_visibility">
+        <bounds x="132" y="432" width="240" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_wp_mobilise" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_wp_mobilise">
+        <bounds x="216" y="34" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp1_wp2" lineColor="#000000" source="n_i_wp_mobilise" target="n_i_wp_infra" archimateRelationship="rel_impl_wp1_trig_wp2"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp1_del" lineColor="#000000" source="n_i_wp_mobilise" target="n_i_del_landing_zone" archimateRelationship="rel_impl_wp1_real_landing_zone"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_wp_infra" targetConnections="c_i_wp1_wp2" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_wp_infra">
+        <bounds x="438" y="34" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp2_wp3" lineColor="#000000" source="n_i_wp_infra" target="n_i_wp_build_app" archimateRelationship="rel_impl_wp2_trig_wp3"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp2_del" lineColor="#000000" source="n_i_wp_infra" target="n_i_del_infra_iac" archimateRelationship="rel_impl_wp2_real_infra_iac"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_wp_build_app" targetConnections="c_i_wp2_wp3" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_wp_build_app">
+        <bounds x="648" y="34" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp3_wp4" lineColor="#000000" source="n_i_wp_build_app" target="n_i_wp_data" archimateRelationship="rel_impl_wp3_trig_wp4"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp3_del" lineColor="#000000" source="n_i_wp_build_app" target="n_i_del_oms_release" archimateRelationship="rel_impl_wp3_real_oms_release"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_wp_data" targetConnections="c_i_wp3_wp4" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_wp_data">
+        <bounds x="858" y="34" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp4_wp5" lineColor="#000000" source="n_i_wp_data" target="n_i_wp_cutover" archimateRelationship="rel_impl_wp4_trig_wp5"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp4_del" lineColor="#000000" source="n_i_wp_data" target="n_i_del_migrated_data" archimateRelationship="rel_impl_wp4_real_migrated_data"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_wp_cutover" targetConnections="c_i_wp4_wp5" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_wp_cutover">
+        <bounds x="1068" y="34" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_wp5_del" lineColor="#000000" source="n_i_wp_cutover" target="n_i_del_runbook" archimateRelationship="rel_impl_wp5_real_runbook"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_del_landing_zone" targetConnections="c_i_wp1_del" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_del_landing_zone">
+        <bounds x="216" y="164" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_landing_zone_transition" lineColor="#000000" source="n_i_del_landing_zone" target="n_i_plateau_transition" archimateRelationship="rel_impl_landing_zone_real_transition"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_del_infra_iac" targetConnections="c_i_wp2_del" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_del_infra_iac">
+        <bounds x="438" y="164" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_infra_iac_target" lineColor="#000000" source="n_i_del_infra_iac" target="n_i_plateau_target" archimateRelationship="rel_impl_infra_iac_real_target"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_del_oms_release" targetConnections="c_i_wp3_del" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_del_oms_release">
+        <bounds x="648" y="164" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_oms_release_target" lineColor="#000000" source="n_i_del_oms_release" target="n_i_plateau_target" archimateRelationship="rel_impl_oms_release_real_target"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_del_migrated_data" targetConnections="c_i_wp4_del" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_del_migrated_data">
+        <bounds x="858" y="164" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_migrated_data_target" lineColor="#000000" source="n_i_del_migrated_data" target="n_i_plateau_target" archimateRelationship="rel_impl_migrated_data_real_target"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_i_del_runbook" targetConnections="c_i_wp5_del" lineColor="#5c5c5c" fillColor="#ff7e83" textPosition="1" archimateElement="el_impl_del_runbook">
+        <bounds x="1068" y="164" width="190" height="70"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_i_runbook_target" lineColor="#000000" source="n_i_del_runbook" target="n_i_plateau_target" archimateRelationship="rel_impl_runbook_real_target"/>
+      </child>
+      <documentation>Plateaus, gaps, work packages and deliverables for the migration to the target AWS platform.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="5 - Motivation" id="view_motivation">
+      <child xsi:type="archimate:DiagramObject" id="n_m_stk_coo" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_stk_coo">
+        <bounds x="40" y="20" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_coo_cost" lineColor="#000000" source="n_m_stk_coo" target="n_m_drv_cost" archimateRelationship="rel_mot_coo_assoc_cost"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_stk_customer" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_stk_customer">
+        <bounds x="240" y="20" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_customer_ttm" lineColor="#000000" source="n_m_stk_customer" target="n_m_drv_ttm" archimateRelationship="rel_mot_customer_assoc_ttm"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_stk_ops" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_stk_ops">
+        <bounds x="768" y="20" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_ops_availability" lineColor="#000000" source="n_m_stk_ops" target="n_m_drv_availability" archimateRelationship="rel_mot_ops_assoc_availability"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_stk_ea" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_stk_ea">
+        <bounds x="972" y="132" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_ea_availability" lineColor="#000000" source="n_m_stk_ea" target="n_m_drv_availability" archimateRelationship="rel_mot_ea_assoc_availability"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_drv_cost" targetConnections="c_m_coo_cost c_m_goal_cost_drv" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_drv_cost">
+        <bounds x="40" y="120" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_cost_ass_legacy" lineColor="#000000" source="n_m_drv_cost" target="n_m_ass_legacy" archimateRelationship="rel_mot_cost_assoc_ass_legacy"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_drv_ttm" targetConnections="c_m_customer_ttm c_m_goal_cx_drv" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_drv_ttm">
+        <bounds x="240" y="120" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_drv_availability" targetConnections="c_m_ops_availability c_m_ea_availability c_m_goal_scale_drv" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_drv_availability">
+        <bounds x="768" y="132" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_availability_ass_downtime" lineColor="#000000" source="n_m_drv_availability" target="n_m_ass_downtime" archimateRelationship="rel_mot_availability_assoc_ass_downtime"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_ass_legacy" targetConnections="c_m_cost_ass_legacy" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_ass_legacy">
+        <bounds x="144" y="192" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_ass_downtime" targetConnections="c_m_availability_ass_downtime" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_ass_downtime">
+        <bounds x="564" y="132" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_goal_cost" targetConnections="c_m_budget_goal_cost" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_goal_cost">
+        <bounds x="40" y="283" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_goal_cost_drv" lineColor="#000000" source="n_m_goal_cost" target="n_m_drv_cost" archimateRelationship="rel_mot_goal_cost_infl_drv_cost"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_goal_scale" targetConnections="c_m_req_multiaz_goal" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_goal_scale">
+        <bounds x="768" y="283" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_goal_scale_drv" lineColor="#000000" source="n_m_goal_scale" target="n_m_drv_availability" archimateRelationship="rel_mot_goal_scale_infl_drv_availability"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_goal_cx" targetConnections="c_m_req_api_goal c_m_req_tracking_goal" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_goal_cx">
+        <bounds x="336" y="288" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_goal_cx_drv" lineColor="#000000" source="n_m_goal_cx" target="n_m_drv_ttm" archimateRelationship="rel_mot_goal_cx_infl_drv_ttm"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_req_multiaz" targetConnections="c_m_gdpr_req_multiaz" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_req_multiaz" type="1">
+        <bounds x="768" y="403" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_req_multiaz_goal" lineColor="#000000" source="n_m_req_multiaz" target="n_m_goal_scale" archimateRelationship="rel_mot_req_multiaz_real_goal_scale"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_req_api" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_req_api" type="1">
+        <bounds x="240" y="403" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_req_api_goal" lineColor="#000000" source="n_m_req_api" target="n_m_goal_cx" archimateRelationship="rel_mot_req_api_real_goal_cx"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_req_tracking" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_req_tracking" type="1">
+        <bounds x="459" y="403" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_req_tracking_goal" lineColor="#000000" source="n_m_req_tracking" target="n_m_goal_cx" archimateRelationship="rel_mot_req_tracking_real_goal_cx"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_con_gdpr" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_con_gdpr" type="1">
+        <bounds x="768" y="495" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_gdpr_req_multiaz" lineColor="#000000" source="n_m_con_gdpr" target="n_m_req_multiaz" archimateRelationship="rel_mot_con_gdpr_infl_req_multiaz"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_m_con_budget" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_con_budget" type="1">
+        <bounds x="20" y="403" width="180" height="60"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_m_budget_goal_cost" lineColor="#000000" source="n_m_con_budget" target="n_m_goal_cost" archimateRelationship="rel_mot_con_budget_infl_goal_cost"/>
+      </child>
+      <documentation>Stakeholders, drivers, assessments, goals, requirements and constraints behind the order management programme.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="6 - Architecture Principles" id="view_principles">
+      <child xsi:type="archimate:DiagramObject" id="n_p_stk_ea" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_stk_ea">
+        <bounds x="516" y="228" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ea_cloud_first" lineColor="#000000" source="n_p_stk_ea" target="n_p_cloud_first" archimateRelationship="rel_prin_ea_assoc_cloud_first"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ea_ha" lineColor="#000000" source="n_p_stk_ea" target="n_p_ha_by_design" archimateRelationship="rel_prin_ea_assoc_ha"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ea_api_first" lineColor="#000000" source="n_p_stk_ea" target="n_p_api_first" archimateRelationship="rel_prin_ea_assoc_api_first"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ea_automate" lineColor="#000000" source="n_p_stk_ea" target="n_p_automate" archimateRelationship="rel_prin_ea_assoc_automate"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ea_data_sovereignty" lineColor="#000000" source="n_p_stk_ea" target="n_p_data_sovereignty" archimateRelationship="rel_prin_ea_assoc_data_sovereignty"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ea_buy_before_build" lineColor="#000000" source="n_p_stk_ea" target="n_p_buy_before_build" archimateRelationship="rel_prin_ea_assoc_buy_before_build"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_goal_cost" targetConnections="c_p_cloud_first_goal_cost c_p_automate_goal_cost c_p_buy_before_build_goal_cost" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_goal_cost">
+        <bounds x="300" y="636" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_goal_scale" targetConnections="c_p_ha_goal_scale" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_goal_scale">
+        <bounds x="828" y="624" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_goal_cx" targetConnections="c_p_api_first_goal_cx" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_goal_cx">
+        <bounds x="444" y="636" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_cloud_first" targetConnections="c_p_ea_cloud_first" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_prin_cloud_first">
+        <bounds x="36" y="372" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_cloud_first_goal_cost" lineColor="#000000" source="n_p_cloud_first" target="n_p_goal_cost" archimateRelationship="rel_prin_cloud_first_real_goal_cost"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_ha_by_design" targetConnections="c_p_ea_ha c_p_req_multiaz_ha" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_prin_ha_by_design">
+        <bounds x="828" y="372" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_ha_goal_scale" lineColor="#000000" source="n_p_ha_by_design" target="n_p_goal_scale" archimateRelationship="rel_prin_ha_real_goal_scale"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_api_first" targetConnections="c_p_ea_api_first c_p_req_api_api_first" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_prin_api_first">
+        <bounds x="528" y="372" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_api_first_goal_cx" lineColor="#000000" source="n_p_api_first" target="n_p_goal_cx" archimateRelationship="rel_prin_api_first_real_goal_cx"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_automate" targetConnections="c_p_ea_automate" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_prin_automate">
+        <bounds x="240" y="372" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_automate_goal_cost" lineColor="#000000" source="n_p_automate" target="n_p_goal_cost" archimateRelationship="rel_prin_automate_real_goal_cost"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_data_sovereignty" targetConnections="c_p_ea_data_sovereignty c_p_con_gdpr_data_sovereignty" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_prin_data_sovereignty">
+        <bounds x="684" y="372" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_buy_before_build" targetConnections="c_p_ea_buy_before_build" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_prin_buy_before_build">
+        <bounds x="384" y="372" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_buy_before_build_goal_cost" lineColor="#000000" source="n_p_buy_before_build" target="n_p_goal_cost" archimateRelationship="rel_prin_buy_before_build_real_goal_cost"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_req_multiaz" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_req_multiaz" type="1">
+        <bounds x="900" y="480" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_req_multiaz_ha" lineColor="#000000" source="n_p_req_multiaz" target="n_p_ha_by_design" archimateRelationship="rel_prin_req_multiaz_real_ha"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_req_api" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_req_api" type="1">
+        <bounds x="552" y="480" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_req_api_api_first" lineColor="#000000" source="n_p_req_api" target="n_p_api_first" archimateRelationship="rel_prin_req_api_real_api_first"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="n_p_con_gdpr" lineColor="#5c5c5c" fillColor="#bd6ba2" textPosition="1" archimateElement="el_mot_con_gdpr" type="1">
+        <bounds x="684" y="480" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="c_p_con_gdpr_data_sovereignty" lineColor="#000000" source="n_p_con_gdpr" target="n_p_data_sovereignty" archimateRelationship="rel_prin_con_gdpr_real_data_sovereignty"/>
+      </child>
+      <documentation>Architecture principles owned by the enterprise architect, the goals they realise, and the requirements and constraints that make them concrete.</documentation>
+    </element>
+    <element xsi:type="archimate:ArchimateDiagramModel" name="3 - Technology Layer - AWS " id="id-99d0b62a07de48fcb49f4d3a558d9dc1">
+      <child xsi:type="archimate:DiagramObject" id="id-ba790b2a29874146b265468360e16639" targetConnections="id-6547d85ffe4a437d8f3f17c9a2b7acdc" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_alb">
+        <bounds x="1008" y="456" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-24dce9d9c25141dabd74357f49336e58" lineColor="#000000" source="id-ba790b2a29874146b265468360e16639" target="id-c889067c2f9f4b18bcf9a85f3f1614ed" archimateRelationship="rel_tech_alb_assoc_web_a"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-d9d699db160b459f88ab23c66a36bf2a" lineColor="#000000" source="id-ba790b2a29874146b265468360e16639" target="id-5250c4473889416eaee99ac3afc00e50" archimateRelationship="rel_tech_alb_assoc_web_b"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-7adb85a129cd4ae2b45579752b8174d1" targetConnections="id-c651dbd5c65f49eca6cbd1a06dfadb01 id-549a8fbf92af4066a0be6a4056de5f80" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_app_a">
+        <bounds x="492" y="648" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-9c60576cd1d947eba9e8e046b3f8962f" lineColor="#000000" source="id-7adb85a129cd4ae2b45579752b8174d1" target="id-fe47e9ad525444d59c692e8645017224" archimateRelationship="rel_tech_app_a_real_svc_compute"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-3097a0adec304281ba560aea82bdc71f" lineColor="#000000" source="id-7adb85a129cd4ae2b45579752b8174d1" target="id-4e248c9fdf46420499d23f49a476f09d" archimateRelationship="rel_tech_app_a_assign_jvm"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7aa7c1b21a71416c9cfb6e85603e60ab" lineColor="#000000" source="id-7adb85a129cd4ae2b45579752b8174d1" target="id-599cfc16212546218bf59e6db4ecfdde" archimateRelationship="rel_tech_app_a_assign_artifact_oms"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-8210b6b4697a46429252d0ce4f8055c0" lineColor="#000000" source="id-7adb85a129cd4ae2b45579752b8174d1" target="id-c23b53989f914ed6ab8ac004510c0862" archimateRelationship="rel_tech_app_a_assoc_db_primary"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" targetConnections="id-b58b47df178d42a6a2b26cd23c81add1 id-e37e38386baf4389bc5ea642d042e9c9" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_app_b">
+        <bounds x="492" y="828" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7dfc4837d9de4852bb658db96c0150c1" lineColor="#000000" source="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" target="id-fe47e9ad525444d59c692e8645017224" archimateRelationship="rel_tech_app_b_real_svc_compute"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e879294564db44ae80532019da7a1b50" lineColor="#000000" source="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" target="id-4e248c9fdf46420499d23f49a476f09d" archimateRelationship="rel_tech_app_b_assign_jvm"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-5771b1d3432b4f08ae5cefd332d959f9" lineColor="#000000" source="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" target="id-599cfc16212546218bf59e6db4ecfdde" archimateRelationship="rel_tech_app_b_assign_artifact_oms"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-dbf01720b99a4824ae6bb3dfc1f87a66" lineColor="#000000" source="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" target="id-c23b53989f914ed6ab8ac004510c0862" archimateRelationship="rel_tech_app_b_assoc_db_primary"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-d3181f49b7de47ef949d7a0a619e586a" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_region">
+        <bounds x="-36" y="540" width="265" height="481"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-808154bf182a45668031fe6ec737f6b2" lineColor="#000000" source="id-d3181f49b7de47ef949d7a0a619e586a" target="id-cbb66c60bb764ecd88e385a52738f48a" archimateRelationship="rel_tech_region_comp_az_a"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-aad8f91705dd49f8889ab7237be234eb" lineColor="#000000" source="id-d3181f49b7de47ef949d7a0a619e586a" target="id-b3d222895c8d466997c9cd29274bfbb5" archimateRelationship="rel_tech_region_comp_az_b"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-eef3bd0418674019825631d9fc2e8ba6" lineColor="#000000" source="id-d3181f49b7de47ef949d7a0a619e586a" target="id-17752e626c40464c82e126b77c14c00b" archimateRelationship="rel_tech_region_assoc_vpc"/>
+        <child xsi:type="archimate:DiagramObject" id="id-b3d222895c8d466997c9cd29274bfbb5" targetConnections="id-aad8f91705dd49f8889ab7237be234eb" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_az_b">
+          <bounds x="96" y="348" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-66cce52fc9ff403fb3cd77797ae9aac0" lineColor="#000000" source="id-b3d222895c8d466997c9cd29274bfbb5" target="id-cae22b05f6364c61b34243567d5a8822" archimateRelationship="rel_tech_az_b_assoc_subnet_app"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-cd9386525be044c2a229e56d6536c009" lineColor="#000000" source="id-b3d222895c8d466997c9cd29274bfbb5" target="id-3b968bf54fd94c5cbc81b2586aafeb56" archimateRelationship="rel_tech_az_b_assoc_subnet_data"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-a26348a0ca264f939f289a914cca6db4" lineColor="#000000" source="id-b3d222895c8d466997c9cd29274bfbb5" target="id-39e2fcebb3014cbd9f0c703ae7e239eb" archimateRelationship="rel_tech_az_b_assoc_subnet_pub"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-cbb66c60bb764ecd88e385a52738f48a" targetConnections="id-808154bf182a45668031fe6ec737f6b2" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_az_a">
+          <bounds x="84" y="108" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-719695f7d7834f72a39750ea555fd245" lineColor="#000000" source="id-cbb66c60bb764ecd88e385a52738f48a" target="id-ca178b96b9504b8884327784f5ed0d63" archimateRelationship="rel_tech_az_a_assoc_subnet_app"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-4981f2cf9b964daab92ea92b4cc1de91" lineColor="#000000" source="id-cbb66c60bb764ecd88e385a52738f48a" target="id-c586a65fd0b34e57aab0a59664ca4e03" archimateRelationship="rel_tech_az_a_assoc_subnet_data"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-169f6f43808b403288cd40a4f5851735" lineColor="#000000" source="id-cbb66c60bb764ecd88e385a52738f48a" target="id-a6aec3768a3243cba2519fae3ae92366" archimateRelationship="rel_tech_az_a_assoc_subnet_pub"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-738d7b9747014333a891f22501cf4bb8" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_cdn">
+        <bounds x="1212" y="456" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-6547d85ffe4a437d8f3f17c9a2b7acdc" lineColor="#000000" source="id-738d7b9747014333a891f22501cf4bb8" target="id-ba790b2a29874146b265468360e16639" archimateRelationship="rel_tech_cdn_assoc_alb"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-fe47e9ad525444d59c692e8645017224" targetConnections="id-9c60576cd1d947eba9e8e046b3f8962f id-7dfc4837d9de4852bb658db96c0150c1 id-edf79e982c9549b8bc6baeed26fe8c0c" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_svc_compute">
+        <bounds x="1176" y="684" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-8efe32aad65c433aab4ee85eaeb735c1" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_if_https">
+        <bounds x="1331" y="684" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-edf79e982c9549b8bc6baeed26fe8c0c" lineColor="#000000" source="id-8efe32aad65c433aab4ee85eaeb735c1" target="id-fe47e9ad525444d59c692e8645017224" archimateRelationship="rel_tech_if_https_assign_svc_compute"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-4e248c9fdf46420499d23f49a476f09d" targetConnections="id-e879294564db44ae80532019da7a1b50 id-3097a0adec304281ba560aea82bdc71f" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_sw_jvm">
+        <bounds x="1008" y="540" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-3d43fd53a6704f2cb51c0b88fbddc5b2" targetConnections="id-d53d08c86cf34859859cf696f6466c6d id-56a7d43bc4f94afc9df3b013c76f2fd3" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_svc_db">
+        <bounds x="1176" y="753" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-be866df0aa664d7580f3c1a2c77f9765" targetConnections="id-6d22dae88f974c47a3a62416bae9cdef id-bded9b7fca8f4d1c91b7150ba6f8e486" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_sw_nginx">
+        <bounds x="1007" y="991" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-54f77f0ca41941d1b4b991f113abc442" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_svc_storage">
+        <bounds x="1176" y="959" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-599cfc16212546218bf59e6db4ecfdde" targetConnections="id-7aa7c1b21a71416c9cfb6e85603e60ab id-5771b1d3432b4f08ae5cefd332d959f9" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_artifact_oms">
+        <bounds x="1007" y="612" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-a83a1cfaa6c34f5da30488162bcb272e" targetConnections="id-cf65354f2da949e0a86680f60adf9539 id-c13672e4aa734d1f99ffd6f8f972f77f" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_artifact_portal">
+        <bounds x="1006" y="1051" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-95ed27abb46f46f3bd71afcd17283f2a" targetConnections="id-ae308579310b4f8eaf16c7ccd58a06e9 id-7ef9f8b8bef742248f158b674f242890" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_sw_postgres">
+        <bounds x="1008" y="864" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-17752e626c40464c82e126b77c14c00b" targetConnections="id-eef3bd0418674019825631d9fc2e8ba6" lineColor="#5c5c5c" fillColor="#57cf80" archimateElement="el_tech_vpc">
+        <bounds x="276" y="540" width="193" height="481"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-1d36c39c8f494b0e97d8e245136d0ad2" lineColor="#000000" source="id-17752e626c40464c82e126b77c14c00b" target="id-cae22b05f6364c61b34243567d5a8822" archimateRelationship="rel_tech_vpc_comp_subnet_app_b"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-52fb9b3ae0a74095bf055d3465395878" lineColor="#000000" source="id-17752e626c40464c82e126b77c14c00b" target="id-ca178b96b9504b8884327784f5ed0d63" archimateRelationship="rel_tech_vpc_comp_subnet_app_a"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-949896c3bd1d45309b18b96ccd84d8a7" lineColor="#000000" source="id-17752e626c40464c82e126b77c14c00b" target="id-3b968bf54fd94c5cbc81b2586aafeb56" archimateRelationship="rel_tech_vpc_comp_subnet_data_b"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-425dc957706e4a50a3897721c3a5173b" lineColor="#000000" source="id-17752e626c40464c82e126b77c14c00b" target="id-c586a65fd0b34e57aab0a59664ca4e03" archimateRelationship="rel_tech_vpc_comp_subnet_data_a"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-e83d4efded7e491cb7d32cd9768bdd46" lineColor="#000000" source="id-17752e626c40464c82e126b77c14c00b" target="id-a6aec3768a3243cba2519fae3ae92366" archimateRelationship="rel_tech_vpc_comp_subnet_pub_a"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-270ac1b3504943ce8aa4b2936156d2a2" lineColor="#000000" source="id-17752e626c40464c82e126b77c14c00b" target="id-39e2fcebb3014cbd9f0c703ae7e239eb" archimateRelationship="rel_tech_vpc_comp_subnet_pub_b"/>
+        <child xsi:type="archimate:DiagramObject" id="id-a6aec3768a3243cba2519fae3ae92366" targetConnections="id-e83d4efded7e491cb7d32cd9768bdd46 id-169f6f43808b403288cd40a4f5851735" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_pub_a">
+          <bounds x="24" y="48" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-e9ba10ebec764f2abc16522fa9b05ca6" lineColor="#000000" source="id-a6aec3768a3243cba2519fae3ae92366" target="id-c889067c2f9f4b18bcf9a85f3f1614ed" archimateRelationship="rel_tech_subnet_pub_a_assoc_web_a"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-39e2fcebb3014cbd9f0c703ae7e239eb" targetConnections="id-270ac1b3504943ce8aa4b2936156d2a2 id-a26348a0ca264f939f289a914cca6db4" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_pub_b">
+          <bounds x="24" y="348" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-7f0827cce22b45678ea731cd48abf9f0" lineColor="#000000" source="id-39e2fcebb3014cbd9f0c703ae7e239eb" target="id-5250c4473889416eaee99ac3afc00e50" archimateRelationship="rel_tech_subnet_pub_b_assoc_web_b"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-cae22b05f6364c61b34243567d5a8822" targetConnections="id-1d36c39c8f494b0e97d8e245136d0ad2 id-66cce52fc9ff403fb3cd77797ae9aac0" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_app_b">
+          <bounds x="24" y="288" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-e37e38386baf4389bc5ea642d042e9c9" lineColor="#000000" source="id-cae22b05f6364c61b34243567d5a8822" target="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" archimateRelationship="rel_tech_subnet_app_b_assoc_app_b"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-ca178b96b9504b8884327784f5ed0d63" targetConnections="id-52fb9b3ae0a74095bf055d3465395878 id-719695f7d7834f72a39750ea555fd245" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_app_a">
+          <bounds x="24" y="108" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-549a8fbf92af4066a0be6a4056de5f80" lineColor="#000000" source="id-ca178b96b9504b8884327784f5ed0d63" target="id-7adb85a129cd4ae2b45579752b8174d1" archimateRelationship="rel_tech_subnet_app_a_assoc_app_a"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-c586a65fd0b34e57aab0a59664ca4e03" targetConnections="id-4981f2cf9b964daab92ea92b4cc1de91 id-425dc957706e4a50a3897721c3a5173b" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_data_a">
+          <bounds x="24" y="168" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-6223ca5ff89c4c0480cc6ec8e1144bd4" lineColor="#000000" source="id-c586a65fd0b34e57aab0a59664ca4e03" target="id-c23b53989f914ed6ab8ac004510c0862" archimateRelationship="rel_tech_subnet_data_a_assoc_db_primary"/>
+        </child>
+        <child xsi:type="archimate:DiagramObject" id="id-3b968bf54fd94c5cbc81b2586aafeb56" targetConnections="id-949896c3bd1d45309b18b96ccd84d8a7 id-cd9386525be044c2a229e56d6536c009" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_subnet_data_b">
+          <bounds x="24" y="408" width="120" height="56"/>
+          <feature name="deriveElementLineColor" value="false"/>
+          <sourceConnection xsi:type="archimate:Connection" id="id-75ba9a9963b24b059113494209edc24e" lineColor="#000000" source="id-3b968bf54fd94c5cbc81b2586aafeb56" target="id-bd60d1c328254df0b1c21c662e34bf8c" archimateRelationship="rel_tech_subnet_data_b_assoc_db_standby"/>
+        </child>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-c23b53989f914ed6ab8ac004510c0862" targetConnections="id-6223ca5ff89c4c0480cc6ec8e1144bd4 id-8210b6b4697a46429252d0ce4f8055c0 id-dbf01720b99a4824ae6bb3dfc1f87a66" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_db_primary">
+        <bounds x="492" y="708" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-d53d08c86cf34859859cf696f6466c6d" lineColor="#000000" source="id-c23b53989f914ed6ab8ac004510c0862" target="id-3d43fd53a6704f2cb51c0b88fbddc5b2" archimateRelationship="rel_tech_db_primary_real_svc_db"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-ae308579310b4f8eaf16c7ccd58a06e9" lineColor="#000000" source="id-c23b53989f914ed6ab8ac004510c0862" target="id-95ed27abb46f46f3bd71afcd17283f2a" archimateRelationship="rel_tech_db_primary_assign_postgres"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-97df5ca9aca84060b02d21050c9164a6" lineColor="#000000" source="id-c23b53989f914ed6ab8ac004510c0862" target="id-526797f6780141dcb195e04b53f4aa9e" archimateRelationship="rel_tech_db_primary_assoc_replication"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-bd60d1c328254df0b1c21c662e34bf8c" targetConnections="id-75ba9a9963b24b059113494209edc24e" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_db_standby">
+        <bounds x="492" y="954" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-56a7d43bc4f94afc9df3b013c76f2fd3" lineColor="#000000" source="id-bd60d1c328254df0b1c21c662e34bf8c" target="id-3d43fd53a6704f2cb51c0b88fbddc5b2" archimateRelationship="rel_tech_db_standby_real_svc_db"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-7ef9f8b8bef742248f158b674f242890" lineColor="#000000" source="id-bd60d1c328254df0b1c21c662e34bf8c" target="id-95ed27abb46f46f3bd71afcd17283f2a" archimateRelationship="rel_tech_db_standby_assign_postgres"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-2cfcc34faf3b4bab807448ee7a4d4161" lineColor="#000000" source="id-bd60d1c328254df0b1c21c662e34bf8c" target="id-526797f6780141dcb195e04b53f4aa9e" archimateRelationship="rel_tech_db_standby_assoc_replication"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-526797f6780141dcb195e04b53f4aa9e" targetConnections="id-97df5ca9aca84060b02d21050c9164a6 id-2cfcc34faf3b4bab807448ee7a4d4161" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_comm_replication">
+        <bounds x="1008" y="931" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-c889067c2f9f4b18bcf9a85f3f1614ed" targetConnections="id-24dce9d9c25141dabd74357f49336e58 id-e9ba10ebec764f2abc16522fa9b05ca6" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_web_a">
+        <bounds x="492" y="588" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c651dbd5c65f49eca6cbd1a06dfadb01" lineColor="#000000" source="id-c889067c2f9f4b18bcf9a85f3f1614ed" target="id-7adb85a129cd4ae2b45579752b8174d1" archimateRelationship="rel_tech_web_a_assoc_app_a"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-bded9b7fca8f4d1c91b7150ba6f8e486" lineColor="#000000" source="id-c889067c2f9f4b18bcf9a85f3f1614ed" target="id-be866df0aa664d7580f3c1a2c77f9765" archimateRelationship="rel_tech_web_a_assign_nginx"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-cf65354f2da949e0a86680f60adf9539" lineColor="#000000" source="id-c889067c2f9f4b18bcf9a85f3f1614ed" target="id-a83a1cfaa6c34f5da30488162bcb272e" archimateRelationship="rel_tech_web_a_assign_artifact_portal"/>
+      </child>
+      <child xsi:type="archimate:DiagramObject" id="id-5250c4473889416eaee99ac3afc00e50" targetConnections="id-7f0827cce22b45678ea731cd48abf9f0 id-d9d699db160b459f88ab23c66a36bf2a" lineColor="#5c5c5c" fillColor="#57cf80" textPosition="1" archimateElement="el_tech_web_b">
+        <bounds x="492" y="888" width="120" height="56"/>
+        <feature name="deriveElementLineColor" value="false"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-b58b47df178d42a6a2b26cd23c81add1" lineColor="#000000" source="id-5250c4473889416eaee99ac3afc00e50" target="id-3c8ba4bac3d343fc89b40a4f1e7a9f96" archimateRelationship="rel_tech_web_b_assoc_app_b"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-6d22dae88f974c47a3a62416bae9cdef" lineColor="#000000" source="id-5250c4473889416eaee99ac3afc00e50" target="id-be866df0aa664d7580f3c1a2c77f9765" archimateRelationship="rel_tech_web_b_assign_nginx"/>
+        <sourceConnection xsi:type="archimate:Connection" id="id-c13672e4aa734d1f99ffd6f8f972f77f" lineColor="#000000" source="id-5250c4473889416eaee99ac3afc00e50" target="id-a83a1cfaa6c34f5da30488162bcb272e" archimateRelationship="rel_tech_web_b_assign_artifact_portal"/>
+      </child>
+    </element>
+  </folder>
+  <purpose>Demonstration ArchiMate 3.1 model of an Order Management application. Covers the business, application, technology (AWS three-tier, two availability zones), implementation and migration, and motivation layers, plus an architecture principles view.</purpose>
+</archimate:model>
