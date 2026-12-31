@@ -62,12 +62,14 @@ if [[ ! -f "$linux_product" ]]; then
     exit 1
 fi
 
-# Maven needs a file URI; convert Cygwin paths to Windows paths when available.
+# Maven needs a file URI; convert Cygwin/git-bash paths to Windows paths when available.
 if command -v cygpath >/dev/null 2>&1; then
     repository_path="$(cygpath -m "$site")"
+    java_root="$(cygpath -m "$root")"
     repository="file:///$repository_path"
 else
     repository_path="$site"
+    java_root="$root"
     repository="file://$repository_path"
 fi
 
@@ -110,38 +112,4 @@ invoke_maven -B -ntp -Parchi -pl layout-core,layout-elk,layout-archi \
     -Dtycho.localArtifacts=ignore jacoco:report jacoco:check
 
 # Verify that the coverage reports include every Java source, including uncovered files.
-for module in layout-core layout-elk layout-archi; do
-    sources="$root/$module/src/main/java"
-    report="$root/$module/target/site/jacoco/jacoco.xml"
-    if [[ ! -f "$report" ]]; then
-        printf 'JaCoCo report is missing: %s\n' "$report" >&2
-        exit 1
-    fi
-
-    while IFS= read -r -d '' source_file; do
-        relative="${source_file#"$sources"/}"
-        relative="${relative//\\//}"
-        # JaCoCo emits compact XML, so split on tag starts instead of relying on line breaks.
-        if ! awk -v wanted="$relative" '
-            BEGIN { RS = "<" }
-            /^package name="/ {
-                package = $0
-                sub(/^package name="/, "", package)
-                sub(/".*$/, "", package)
-            }
-            /^sourcefile name="/ {
-                source = $0
-                sub(/^sourcefile name="/, "", source)
-                sub(/".*$/, "", source)
-                path = package == "" ? source : package "/" source
-                if (path == wanted) {
-                    found = 1
-                }
-            }
-            END { exit !found }
-        ' "$report"; then
-            printf 'Java source is missing from the JaCoCo report: %s\n' "$source_file" >&2
-            exit 1
-        fi
-    done < <(find "$sources" -type f -name '*.java' -print0)
-done
+java "$java_root/scripts/VerifyJacocoSources.java" "$java_root"

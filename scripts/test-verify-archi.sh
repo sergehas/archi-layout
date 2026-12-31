@@ -6,7 +6,7 @@ fixture="$(mktemp -d "${TMPDIR:-/tmp}/verify-archi-test.XXXXXXXX")"
 trap 'rm -rf -- "$fixture"' EXIT
 
 mkdir -p "$fixture/scripts" "$fixture/bin"
-cp "$root/scripts/verify-archi.sh" "$fixture/scripts/"
+cp "$root/scripts/verify-archi.sh" "$root/scripts/VerifyJacocoSources.java" "$fixture/scripts/"
 site="$fixture/.archi-deps/archi/com.archimatetool.editor.product"
 mkdir -p "$site/site/target/repository" "$site/target/products"
 touch "$site/site/target/repository/content.jar" "$site/target/products/Archi-linux.gtk.x86_64.zip"
@@ -28,8 +28,8 @@ for module in layout-core layout-elk layout-archi; do
     sources="$fixture/$module/src/main/java"
     mkdir -p "$sources/org/example" "$sources/org/other" "$fixture/$module/target/site/jacoco"
     touch "$sources/org/example/First.java" "$sources/org/example/Second.java"
-    touch "$sources/org/other/Third.java" "$sources/Default.java"
-    printf '%s\n' '<?xml version="1.0"?><report name="test"><package name="org/example"><sourcefile name="First.java"/><sourcefile name="Second.java"/></package><package name="org/other"><sourcefile name="Third.java"/></package><package name=""><sourcefile name="Default.java"/></package></report>' \
+    touch "$sources/org/other/Third.java" "$sources/org/example/First & Second.java" "$sources/Default.java"
+    printf '%s\n' '<?xml version="1.0"?><!DOCTYPE report SYSTEM "http://127.0.0.1:9/report.dtd"><report name="test"><package name="org/example"><sourcefile name="First.java"/><sourcefile name="Second.java"/><sourcefile name="First &amp; Second.java"/></package><package name="org/other"><sourcefile name="Third.java"/></package><package name=""><sourcefile name="Default.java"/></package></report>' \
         > "$fixture/$module/target/site/jacoco/jacoco.xml"
 done
 
@@ -42,7 +42,20 @@ if bash "$fixture/scripts/verify-archi.sh" > "$fixture/output" 2>&1; then
     exit 1
 fi
 if ! grep -Fq 'Java source is missing from the JaCoCo report:' "$fixture/output" \
-    || ! grep -Fq 'org/other/First.java' "$fixture/output"; then
+    || ! grep -Eq 'org[/\\]other[/\\]First.java' "$fixture/output"; then
+    cat "$fixture/output" >&2
+    exit 1
+fi
+rm "$fixture/layout-core/src/main/java/org/other/First.java"
+
+report="$fixture/layout-core/target/site/jacoco/jacoco.xml"
+sed 's:</report>::' "$report" > "$fixture/malformed.xml"
+mv "$fixture/malformed.xml" "$report"
+if bash "$fixture/scripts/verify-archi.sh" > "$fixture/output" 2>&1; then
+    printf 'Verification accepted a malformed JaCoCo report\n' >&2
+    exit 1
+fi
+if ! grep -Fq 'JaCoCo report' "$fixture/output"; then
     cat "$fixture/output" >&2
     exit 1
 fi
