@@ -1,8 +1,9 @@
 # Archi Layout
 
-Archi Layout is an in-progress diagram layout plugin for Archi. It targets Archi 5.12.1 and uses the
-official Eclipse Layout Kernel (ELK). See the [design report](docs/archi-layout-design-report.md)
-for the intended behavior.
+Archi Layout is a diagram layout plugin for Archi 5.12.1. It uses the official Eclipse Layout Kernel
+(ELK) and offers layered, tree, grid, star, and cluster layouts. It is not ready for general use.
+See the [feature roadmap](docs/specs/README.md) for progress and the
+[design report](docs/archi-layout-design-report.md) for the intended behavior.
 
 ## Prerequisites
 
@@ -34,12 +35,9 @@ bash scripts/verify-archi.sh
 
 On its first run, the script clones the pinned Archi 5.12.1 source under `.archi-deps`, builds its
 p2 repository, and then runs the Archi and ELK OSGi tests. Subsequent runs reuse that repository.
-The Archi profile also assembles `layout-archi/target/archi-layout-<version>.archiplugin`; the
-release workflow smoke-tests this archive but does not publish it. The source build and the Archi
-profile use Maven's `maven.resolver.validation=mild` setting because Archi bundles contain nested
-JAR classpath entries that Maven 3.10's stricter resolver rejects. The script checks JaCoCo branch
-and method coverage at 90% per Java source file and fails if coverage data or a source-file report
-is missing.
+The source build and the Archi profile use Maven's `maven.resolver.validation=mild` setting because
+Archi bundles contain nested JAR classpath entries that Maven 3.10's stricter resolver rejects. The
+script enforces the per-file JaCoCo coverage gate.
 
 To build local plugin artifacts without the tests and coverage checks:
 
@@ -90,21 +88,17 @@ provides its local p2 repository. The default Maven reactor only covers the core
 
 ## CI
 
-Pushes, pull requests, and manual releases call the same reusable checks workflow. It provisions JDK
-21, Maven 3.10.3, and Node.js 26, checks formatting, runs the build and integration tests on three
-platforms, and runs CodeQL in no-build mode because Tycho uses the Eclipse compiler. CodeQL
-dependency inference may be incomplete. The required-checks job fails if any of these checks fail or
-are skipped. To block merges, configure branch protection to require that job. CodeQL requires
-GitHub code scanning to be available and enabled.
+Pushes, pull requests, and manual releases call the same reusable checks workflow. It checks
+formatting and runs build and integration tests on Windows and Linux; pull requests and manual
+releases also test macOS. CodeQL runs in no-build mode because Tycho uses the Eclipse compiler;
+dependency inference may be incomplete. The required-checks job fails if any checks fail or are
+skipped. To block merges, configure branch protection to require that job. CodeQL requires GitHub
+code scanning to be available and enabled.
 
-The macOS job also fails during SWT test setup on `macos-latest`; changing the runner label did not
-resolve the `Invalid thread access` error. The integration tests are not an installed-Archi
-end-to-end test.
-
-The push and release workflows also build a `.archiplugin` and run a Linux startup smoke test in a
-clean Archi 5.12.1 product. The smoke test stages the archive contents in `dropins` and checks OSGi
-bundle discovery; it does not exercise the plugin manager, layout execution, undo/redo, upgrade or
-removal.
+The pull request and release workflows also build a `.archiplugin` and run a Linux startup smoke
+test in a clean Archi 5.12.1 product. The smoke test stages the archive contents in `dropins` and
+checks OSGi bundle discovery; it does not exercise the plugin manager, layout execution, undo/redo,
+upgrade or removal.
 
 On Linux, run the same smoke test locally with Java 21, Bash, `unzip`, Xvfb (`xvfb-run` and
 `xauth`), and GNU `timeout`:
@@ -120,24 +114,28 @@ temporary product, Archi home, and workspace; it does not modify an existing Arc
 
 ## Installation
 
-A verified installable release archive is not available yet. Packaging and dependency verification
-are tracked in the [distribution specification](docs/specs/distribution/SPEC.md).
+A verified installable release archive is not available yet.
 
-Once a reviewed `.archiplugin` archive is available, the intended Archi 5.12.1 installation path is:
+To install a local `.archiplugin` archive in Archi 5.12.1:
 
 1. In Archi, select **Help > Manage Plug-ins...**.
 2. Select **Install...** and choose the archive.
 3. Restart Archi when prompted.
 4. Open a diagram and look for **Diagram Layout** in its context menu.
 
-These steps are based on the Archi 5.12.1 source and have not yet been verified with this plugin in
-an installed host. Upgrade, removal, and the handling of shared dependencies also remain unverified.
+To upgrade, select **Install...** in the same dialog, choose the new archive, and restart Archi.
+Check the installed version in **Manage Plug-ins...** after restarting.
+
+To remove the plugin, select the `org.archilayout.archi`, `org.archilayout.elk`, and
+`org.archilayout.core` entries in **Manage Plug-ins...**, select **Uninstall**, and restart Archi.
+Bundled third-party dependencies may remain; other plugins may also use them.
+
+Installed-host behavior on macOS and Linux and compatibility with other plugins remain unverified.
+See the [distribution specification](docs/specs/distribution/SPEC.md) for details.
 
 ## License and dependencies
 
-The project is licensed under [MIT](LICENSE). See the
-[distribution specification](docs/specs/distribution/SPEC.md) for third-party distribution
-requirements.
+The project is licensed under [MIT](LICENSE).
 
 ## Releases
 
@@ -153,16 +151,3 @@ produces `0.1.0`, minor produces `0.2.0`, and major produces `1.0.0`.
 
 The workflow needs permission to push the version commit and tag to `main`. If branch protection
 blocks the workflow token, configure `RELEASE_TOKEN` with the required bypass permission.
-
-## Current status
-
-The repository contains host-independent grid, star and cluster layouts, ELK layered and spanning
-forest tree layouts, and an in-progress Archi integration. An initial diagram action offers all five
-modes for flat diagrams, selected siblings in a narrow class of unlabeled rectangular groups, and
-explicitly selected containers with bounded, unlocked subtrees. Automatic dimensions in those
-subtrees require stable figure measurements. It applies bounds through Archi's undo stack. General
-nesting, container resizing, and optional route recomputation are not supported yet. It preserves
-existing bendpoints by default and is not ready for general use.
-
-An installable distribution and installed-Archi end-to-end tests are not yet available. See the
-[feature roadmap](docs/specs/README.md) for progress and outstanding work.
