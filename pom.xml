@@ -33,6 +33,17 @@
 
     <profiles>
         <profile>
+            <id>macos-swt-tests</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                </os>
+            </activation>
+            <properties>
+                <tycho.testArgLine>-XstartOnFirstThread</tycho.testArgLine>
+            </properties>
+        </profile>
+        <profile>
             <id>archi</id>
             <modules>
                 <module>layout-archi</module>
