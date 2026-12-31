@@ -29,7 +29,7 @@ applyTo: "{layout-core/src/test/**,layout-elk/src/test/**,layout-archi/src/test/
 
 ## Verification
 
-- Run `pwsh -File scripts/verify-archi.ps1` from the repository root on Windows.
-- Use `bash scripts/verify-archi.sh` on Unix-like systems.
+- Run `bash scripts/verify-archi.sh` from the repository root. Use Git Bash on Windows.
+- On headless Linux, use `xvfb-run -a bash scripts/verify-archi.sh`.
 - Run the smallest relevant Maven module test command during iteration, then run full verification
   before completion.

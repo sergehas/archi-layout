@@ -47,14 +47,14 @@ jobs:
       - name: Test verification script (Linux)
         if: runner.os == 'Linux'
         run: bash scripts/test-verify-archi.sh
-      - name: Verify (Linux)
-        if: runner.os == 'Linux'
+      - name: Verify
         shell: bash
-        run: xvfb-run -a bash scripts/verify-archi.sh
-      - name: Verify (Windows and macOS)
-        if: runner.os != 'Linux'
-        shell: pwsh
-        run: ./scripts/verify-archi.ps1
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a bash scripts/verify-archi.sh
+          else
+            bash scripts/verify-archi.sh
+          fi
 
   codeql:
     name: CodeQL

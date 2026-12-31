@@ -9,7 +9,7 @@ for the intended behavior.
 - JDK 21, including `java` and `javac`; set `JAVA_HOME` to the JDK.
 - Apache Maven 3.10.3 on `PATH`.
 - Node.js 26 and npm on `PATH` for Spotless Markdown formatting.
-- Git and Bash. Use PowerShell 7 (`pwsh`) on Windows.
+- Git and Bash. Use Git Bash on Windows.
 - Network access to Maven Central, npm, the Eclipse p2 repositories, and GitHub for dependencies and
   the Archi 5.12.1 source. The build does not install a JDK, Maven, or Node.js.
 
@@ -28,12 +28,6 @@ npm --version
 
 Run the complete current verification from the repository root:
 
-```powershell
-pwsh -File scripts/verify-archi.ps1
-```
-
-The Git Bash alternative runs the same verification:
-
 ```bash
 bash scripts/verify-archi.sh
 ```
@@ -48,10 +42,6 @@ and method coverage at 90% per Java source file and fails if coverage data or a 
 is missing.
 
 To build local plugin artifacts without the tests and coverage checks:
-
-```powershell
-pwsh -File scripts/verify-archi.ps1 -DistributionOnly
-```
 
 ```bash
 bash scripts/verify-archi.sh --distribution-only
