@@ -11,18 +11,23 @@ import org.archilayout.core.OrthogonalRouter.Obstacle;
 import org.eclipse.draw2d.Bendpoint;
 import org.eclipse.draw2d.BendpointConnectionRouter;
 import org.eclipse.draw2d.ChopboxAnchor;
+import org.eclipse.draw2d.ConnectionAnchor;
 import org.eclipse.draw2d.Figure;
+import org.eclipse.draw2d.IFigure;
 import org.eclipse.draw2d.PolylineConnection;
 import org.eclipse.draw2d.RelativeBendpoint;
 import org.eclipse.draw2d.ScalableFreeformLayeredPane;
 import org.eclipse.draw2d.geometry.Dimension;
 import org.eclipse.draw2d.geometry.Point;
 import org.eclipse.draw2d.geometry.Rectangle;
+import org.eclipse.swt.widgets.Display;
 import org.junit.jupiter.api.Test;
 
 import com.archimatetool.editor.model.DiagramModelUtils;
+import com.archimatetool.editor.diagram.figures.diagram.GroupFigure;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IDiagramModelConnection;
+import com.archimatetool.model.IDiagramModelGroup;
 
 class ArchiBendpointGeometryTest {
     @Test
@@ -75,6 +80,54 @@ class ArchiBendpointGeometryTest {
         }
     }
 
+    @Test
+    void computedRouteUsesActualRectangularGroupAnchorsAcrossZoom() {
+        var display = new Display();
+        var factory = IArchimateFactory.eINSTANCE;
+        var source = factory.createDiagramModelGroup();
+        source.setBorderType(IDiagramModelGroup.BORDER_RECTANGLE);
+        source.setBounds(0, 0, 80, 40);
+        var target = factory.createDiagramModelGroup();
+        target.setBorderType(IDiagramModelGroup.BORDER_RECTANGLE);
+        target.setBounds(220, 80, 80, 40);
+        var model = factory.createDiagramModelConnection();
+        model.connect(source, target);
+        var path = new OrthogonalRouter().routeBetween(new Obstacle(0, 0, 80, 40),
+                new Obstacle(220, 80, 300, 120), List.of(new Obstacle(120, 0, 170, 75)), 10);
+        for (int i = 1; i < path.size() - 1; i++) {
+            var point = path.get(i);
+            model.getBendpoints().add(DiagramModelUtils.createBendPointFromAbsolutePosition(model,
+                    point.x(), point.y()));
+        }
+        var sourceFigure = new GroupFigure(source);
+        var targetFigure = new GroupFigure(target);
+        try {
+            sourceFigure.setBounds(new Rectangle(0, 0, 80, 40));
+            targetFigure.setBounds(new Rectangle(220, 80, 80, 40));
+            var fixture = figure(model, sourceFigure, targetFigure,
+                    sourceFigure.getDefaultConnectionAnchor(),
+                    targetFigure.getDefaultConnectionAnchor());
+            for (double zoom : new double[]{0.5, 1, 2}) {
+                fixture.pane().setScale(zoom);
+                fixture.router().route(fixture.connection());
+                var result = fixture.connection().getPoints();
+                assertEquals(path.size(), result.size(), "zoom=" + zoom);
+                for (int i = 1; i < path.size() - 1; i++) {
+                    assertEquals(new Point(path.get(i).x(), path.get(i).y()), result.getPoint(i),
+                            "zoom=" + zoom + ", point=" + i);
+                }
+                assertTrue(Math.abs(result.getPoint(0).x - path.getFirst().x()) <= 2);
+                assertTrue(Math.abs(result.getPoint(0).y - path.getFirst().y()) <= 2);
+                assertTrue(Math.abs(result.getPoint(path.size() - 1).x - path.getLast().x()) <= 2);
+                assertTrue(Math.abs(result.getPoint(path.size() - 1).y - path.getLast().y()) <= 2);
+            }
+        } finally {
+            sourceFigure.dispose();
+            targetFigure.dispose();
+            display.dispose();
+        }
+    }
+
     private static IDiagramModelConnection model() {
         var factory = IArchimateFactory.eINSTANCE;
         var source = factory.createDiagramModelArchimateObject();
@@ -91,13 +144,19 @@ class ArchiBendpointGeometryTest {
         sourceFigure.setBounds(new Rectangle(0, 0, 80, 40));
         var targetFigure = new Figure();
         targetFigure.setBounds(new Rectangle(220, 80, 80, 40));
+        return figure(model, sourceFigure, targetFigure, new ChopboxAnchor(sourceFigure),
+                new ChopboxAnchor(targetFigure));
+    }
+
+    private static Fixture figure(IDiagramModelConnection model, IFigure sourceFigure,
+            IFigure targetFigure, ConnectionAnchor sourceAnchor, ConnectionAnchor targetAnchor) {
         var connection = new PolylineConnection();
         var pane = new ScalableFreeformLayeredPane();
         pane.add(sourceFigure);
         pane.add(targetFigure);
         pane.add(connection);
-        connection.setSourceAnchor(new ChopboxAnchor(sourceFigure));
-        connection.setTargetAnchor(new ChopboxAnchor(targetFigure));
+        connection.setSourceAnchor(sourceAnchor);
+        connection.setTargetAnchor(targetAnchor);
         List<Bendpoint> points = new ArrayList<>();
         for (int i = 0; i < model.getBendpoints().size(); i++) {
             var stored = model.getBendpoints().get(i);

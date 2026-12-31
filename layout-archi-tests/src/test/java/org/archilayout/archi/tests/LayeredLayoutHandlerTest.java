@@ -16,6 +16,7 @@ import java.util.function.Consumer;
 
 import org.archilayout.archi.LayeredLayoutHandler;
 import org.archilayout.archi.LayeredLayoutHandler.Algorithm;
+import org.archilayout.archi.LayeredLayoutHandler.Routing;
 import org.archilayout.archi.LayeredLayoutHandler.Settings;
 import org.archilayout.core.Direction;
 import org.eclipse.core.commands.ExecutionEvent;
@@ -55,10 +56,14 @@ import org.junit.jupiter.api.Test;
 import com.archimatetool.editor.diagram.IDiagramModelEditor;
 import com.archimatetool.editor.diagram.figures.diagram.GroupFigure;
 import com.archimatetool.model.IArchimateFactory;
+import com.archimatetool.model.IDiagramModelBendpoint;
+import com.archimatetool.model.IDiagramModelConnection;
 import com.archimatetool.model.IDiagramModelGroup;
+import com.archimatetool.model.IDiagramModel;
 import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.ILockable;
 import com.archimatetool.model.impl.DiagramModelArchimateObject;
+import com.archimatetool.model.impl.DiagramModelConnection;
 import com.archimatetool.model.impl.DiagramModelGroup;
 
 class LayeredLayoutHandlerTest {
@@ -276,6 +281,309 @@ class LayeredLayoutHandlerTest {
             assertEquals(300, second.getBounds().getX());
             assertEquals(27, bendpoint.getStartX());
         }
+    }
+
+    @Test
+    void recomputesSupportedRectangularRoutesAndRestoresThemWithUndo() throws Exception {
+        var fixture = routingFixture();
+        var second = fixture.second();
+        var connection = fixture.connection();
+        var old = fixture.old();
+        for (Algorithm algorithm : Algorithm.values()) {
+            for (Direction direction : Direction.values()) {
+                var dialogs = new LayeredLayoutHandler.Dialogs() {
+                    @Override
+                    public Settings configure(Shell parent) {
+                        return new Settings(algorithm, direction, 40, Routing.RECOMPUTE);
+                    }
+
+                    @Override
+                    public void showError(Shell parent, String message) {
+                        errors.add(message);
+                    }
+                };
+                new LayeredLayoutHandler(dialogs).execute(event(editor));
+                assertTrue(errors.isEmpty(), algorithm + " " + direction + ": " + errors);
+                assertTrue(stack.canUndo());
+                assertFalse(connection.getBendpoints().isEmpty());
+                assertTrue(connection.getBendpoints().get(0) != old);
+                int movedX = second.getBounds().getX();
+                int movedY = second.getBounds().getY();
+                int routeX = connection.getBendpoints().get(0).getStartX();
+                stack.undo();
+                assertEquals(400, second.getBounds().getX());
+                assertEquals(300, second.getBounds().getY());
+                assertSame(old, connection.getBendpoints().get(0));
+                assertEquals(999, old.getStartX());
+                stack.redo();
+                assertEquals(movedX, second.getBounds().getX());
+                assertEquals(movedY, second.getBounds().getY());
+                assertEquals(routeX, connection.getBendpoints().get(0).getStartX());
+                stack.undo();
+            }
+        }
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+    }
+
+    @Test
+    void recomputesBoundaryRoutesWithoutChangingUnrelatedConnections() throws Exception {
+        var fixture = routingFixture();
+        var third = routingGroup("third", 3000, 3000);
+        var fourth = routingGroup("fourth", 5000, 5000);
+        var thirdFigure = routingFigure(third);
+        var fourthFigure = routingFigure(fourth);
+        var boundary = factory.createDiagramModelConnection();
+        boundary.connect(fixture.second(), third);
+        var oldBoundary = factory.createDiagramModelBendpoint();
+        oldBoundary.setStartX(41);
+        boundary.getBendpoints().add(oldBoundary);
+        var unrelated = factory.createDiagramModelConnection();
+        unrelated.connect(third, fourth);
+        var unrelatedPoint = factory.createDiagramModelBendpoint();
+        unrelatedPoint.setStartX(57);
+        unrelated.getBendpoints().add(unrelatedPoint);
+
+        routingHandler().execute(event(editor));
+
+        assertTrue(errors.isEmpty(), errors.toString());
+        assertTrue(stack.canUndo());
+        assertFalse(boundary.getBendpoints().contains(oldBoundary));
+        assertSame(unrelatedPoint, unrelated.getBendpoints().get(0));
+        assertEquals(3000, third.getBounds().getX());
+        assertEquals(5000, fourth.getBounds().getX());
+        stack.undo();
+        assertSame(oldBoundary, boundary.getBendpoints().get(0));
+        assertSame(unrelatedPoint, unrelated.getBendpoints().get(0));
+        stack.redo();
+        assertFalse(boundary.getBendpoints().contains(oldBoundary));
+        assertSame(unrelatedPoint, unrelated.getBendpoints().get(0));
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+        thirdFigure.dispose();
+        fourthFigure.dispose();
+    }
+
+    @Test
+    void restoresBoundsAndBendpointsWhenRouteUpdateFails() throws Exception {
+        var fixture = routingFixture();
+        fixture.connection().eAdapters().add(new AdapterImpl() {
+            private boolean failed;
+
+            @Override
+            public void notifyChanged(Notification notification) {
+                if (!failed && (notification.getEventType() == Notification.REMOVE
+                        || notification.getEventType() == Notification.REMOVE_MANY)) {
+                    failed = true;
+                    throw new IllegalStateException("bendpoint listener failed");
+                }
+            }
+        });
+
+        routingHandler().execute(event(editor));
+
+        assertTrue(errors.get(0).contains("bendpoint listener failed"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(10, fixture.first().getBounds().getX());
+        assertEquals(400, fixture.second().getBounds().getX());
+        assertEquals(300, fixture.second().getBounds().getY());
+        assertEquals(1, fixture.connection().getBendpoints().size());
+        assertSame(fixture.old(), fixture.connection().getBendpoints().get(0));
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+    }
+
+    @Test
+    void restoresLaidOutStateButHostLosesUndoEntryWhenBendpointUndoFails() throws Exception {
+        var fixture = routingFixture();
+        routingHandler().execute(event(editor));
+        assertTrue(errors.isEmpty(), errors.toString());
+        int layoutX = fixture.second().getBounds().getX();
+        int layoutY = fixture.second().getBounds().getY();
+        var route = List.copyOf(fixture.connection().getBendpoints());
+        fixture.connection().eAdapters().add(new AdapterImpl() {
+            private boolean failed;
+
+            @Override
+            public void notifyChanged(Notification notification) {
+                if (!failed && (notification.getEventType() == Notification.REMOVE
+                        || notification.getEventType() == Notification.REMOVE_MANY)) {
+                    failed = true;
+                    throw new IllegalStateException("bendpoint undo failed");
+                }
+            }
+        });
+
+        assertThrows(IllegalStateException.class, stack::undo);
+
+        assertEquals(layoutX, fixture.second().getBounds().getX());
+        assertEquals(layoutY, fixture.second().getBounds().getY());
+        assertEquals(route, fixture.connection().getBendpoints());
+        assertFalse(stack.canUndo());
+        assertFalse(stack.canRedo());
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+    }
+
+    @Test
+    void restoresOriginalStateButHostLosesRedoEntryWhenBendpointRedoFails() throws Exception {
+        var fixture = routingFixture();
+        routingHandler().execute(event(editor));
+        assertTrue(errors.isEmpty(), errors.toString());
+        stack.undo();
+        fixture.connection().eAdapters().add(new AdapterImpl() {
+            private boolean failed;
+
+            @Override
+            public void notifyChanged(Notification notification) {
+                if (!failed && (notification.getEventType() == Notification.REMOVE
+                        || notification.getEventType() == Notification.REMOVE_MANY)) {
+                    failed = true;
+                    throw new IllegalStateException("bendpoint redo failed");
+                }
+            }
+        });
+
+        assertThrows(IllegalStateException.class, stack::redo);
+
+        assertEquals(400, fixture.second().getBounds().getX());
+        assertEquals(300, fixture.second().getBounds().getY());
+        assertSame(fixture.old(), fixture.connection().getBendpoints().get(0));
+        assertFalse(stack.canUndo());
+        assertFalse(stack.canRedo());
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+    }
+
+    @Test
+    void rejectsUnsupportedRoutingWithoutChangingTheDiagram() throws Exception {
+        var fixture = routingFixture();
+        diagram.setConnectionRouterType(IDiagramModel.CONNECTION_ROUTER_MANHATTAN);
+        assertRoutingRejected("bendpoint router", fixture);
+        diagram.setConnectionRouterType(IDiagramModel.CONNECTION_ROUTER_BENDPOINT);
+
+        fixture.first().setName("label");
+        assertRoutingRejected("geometry", fixture);
+        fixture.first().setName(null);
+
+        fixture.firstFigure().setVisible(false);
+        assertRoutingRejected("geometry", fixture);
+        fixture.firstFigure().setVisible(true);
+
+        fixture.second().setBounds(400, 300, 81, 40);
+        assertRoutingRejected("even fixed dimensions", fixture);
+        fixture.second().setBounds(400, 300, 80, 40);
+        fixture.second().setBounds(400, 300, 80, 41);
+        assertRoutingRejected("even fixed dimensions", fixture);
+        fixture.second().setBounds(400, 300, 80, 40);
+        fixture.first().setBounds(10, 10, 81, 40);
+        assertRoutingRejected("even fixed dimensions", fixture);
+        fixture.first().setBounds(10, 10, 80, 41);
+        assertRoutingRejected("even fixed dimensions", fixture);
+        fixture.first().setBounds(10, 10, 80, 40);
+
+        fixture.first().setBounds(10, 10, -1, 40);
+        fixture.firstFigure().setBounds(new Rectangle(10, 10, 80, 40));
+        assertRoutingRejected("fixed-size", fixture);
+        fixture.first().setBounds(10, 10, 80, -1);
+        fixture.firstFigure().setBounds(new Rectangle(10, 10, 80, 40));
+        assertRoutingRejected("fixed-size", fixture);
+        fixture.first().setBounds(10, 10, 80, 40);
+
+        fixture.first().getChildren().add(object("child", 0, 0));
+        assertRoutingRejected("empty rectangular groups", fixture);
+        fixture.first().getChildren().clear();
+
+        var parallel = factory.createDiagramModelConnection();
+        parallel.connect(fixture.second(), fixture.first());
+        assertRoutingRejected("parallel", fixture);
+        parallel.disconnect();
+
+        var loop = factory.createDiagramModelConnection();
+        loop.connect(fixture.first(), fixture.first());
+        assertRoutingRejected("self-loop", fixture);
+        loop.disconnect();
+
+        var attached = factory.createDiagramModelConnection();
+        attached.connect(fixture.connection(), fixture.second());
+        assertRoutingRejected("connection-attached", fixture);
+        attached.disconnect();
+
+        var locked = new LockableConnection();
+        locked.connect(fixture.first(), fixture.second());
+        assertRoutingRejected("locked", fixture);
+        locked.disconnect();
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+    }
+
+    @Test
+    void rejectsRoutingForNestedObjectsAndNonGroupShapes() throws Exception {
+        var nested = nestedFixture();
+        routingHandler().execute(event(editor));
+        assertTrue(errors.get(0).contains("flat groups"), errors.toString());
+        assertEquals(10, nested.first().getBounds().getX());
+        assertEquals(300, nested.second().getBounds().getX());
+        assertFalse(stack.canUndo());
+        nested.figure().dispose();
+
+        errors.clear();
+        diagram.getChildren().clear();
+        var first = object("first", 10, 10);
+        var second = object("second", 400, 300);
+        diagram.getChildren().addAll(List.of(first, second));
+        selection = new StructuredSelection(List.of(first, second));
+        routingHandler().execute(event(editor));
+        assertTrue(errors.get(0).contains("rectangular groups"), errors.toString());
+        assertEquals(10, first.getBounds().getX());
+        assertEquals(400, second.getBounds().getX());
+        assertFalse(stack.canUndo());
+    }
+
+    @Test
+    void refusesRoutingWhenTheLiveFigureBecomesStaleDuringPlanning() throws Exception {
+        var fixture = routingFixture();
+        int[] checks = {0};
+        registry.put(fixture.first(),
+                proxy(GraphicalEditPart.class, (method, arguments) -> switch (method) {
+                    case "getFigure" -> fixture.firstFigure();
+                    case "getViewer" -> viewer;
+                    case "isActive" -> ++checks[0] == 1;
+                    default -> null;
+                }));
+
+        routingHandler().execute(event(editor));
+
+        assertTrue(errors.get(0).contains("diagram has changed"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(400, fixture.second().getBounds().getX());
+        assertSame(fixture.old(), fixture.connection().getBendpoints().get(0));
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
+    }
+
+    @Test
+    void reportsWhenBendpointRollbackAlsoFails() throws Exception {
+        var fixture = routingFixture();
+        fixture.connection().eAdapters().add(new AdapterImpl() {
+            @Override
+            public void notifyChanged(Notification notification) {
+                if (notification.getEventType() == Notification.REMOVE
+                        || notification.getEventType() == Notification.REMOVE_MANY
+                        || notification.getEventType() == Notification.ADD
+                        || notification.getEventType() == Notification.ADD_MANY) {
+                    throw new IllegalStateException("bendpoint listener failed");
+                }
+            }
+        });
+
+        routingHandler().execute(event(editor));
+
+        assertTrue(errors.get(0).contains("Rollback also failed"), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(400, fixture.second().getBounds().getX());
+        fixture.firstFigure().dispose();
+        fixture.secondFigure().dispose();
     }
 
     @Test
@@ -1218,6 +1526,83 @@ class LayeredLayoutHandlerTest {
             IDiagramModelObject second, GroupFigure figure) {
     }
 
+    private RoutingFixture routingFixture() {
+        var first = routingGroup("first", 10, 10);
+        var second = routingGroup("second", 400, 300);
+        var connection = factory.createDiagramModelConnection();
+        connection.connect(first, second);
+        var old = factory.createDiagramModelBendpoint();
+        old.setStartX(999);
+        connection.getBendpoints().add(old);
+        var firstFigure = routingFigure(first);
+        var secondFigure = routingFigure(second);
+        selection = new StructuredSelection(List.of(first, second));
+        return new RoutingFixture(first, second, connection, old, firstFigure, secondFigure);
+    }
+
+    private IDiagramModelGroup routingGroup(String id, int x, int y) {
+        var group = factory.createDiagramModelGroup();
+        group.setId(id);
+        group.setBounds(x, y, 80, 40);
+        group.setBorderType(IDiagramModelGroup.BORDER_RECTANGLE);
+        group.setLineStyle(IDiagramModelObject.LINE_STYLE_NONE);
+        diagram.getChildren().add(group);
+        return group;
+    }
+
+    private GroupFigure routingFigure(IDiagramModelGroup group) {
+        var bounds = group.getBounds();
+        var figure = new GroupFigure(group);
+        figure.setBounds(
+                new Rectangle(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight()));
+        figure.validate();
+        syncGroupFigure(group, figure);
+        registry.put(group, groupPart(figure));
+        return figure;
+    }
+
+    private LayeredLayoutHandler routingHandler() {
+        return new LayeredLayoutHandler(new LayeredLayoutHandler.Dialogs() {
+            @Override
+            public Settings configure(Shell parent) {
+                return new Settings(Algorithm.GRID, Direction.LEFT_TO_RIGHT, 40, Routing.RECOMPUTE);
+            }
+
+            @Override
+            public void showError(Shell parent, String message) {
+                errors.add(message);
+            }
+        });
+    }
+
+    private void assertRoutingRejected(String message, RoutingFixture fixture) throws Exception {
+        errors.clear();
+        routingHandler().execute(event(editor));
+        assertEquals(1, errors.size(), errors.toString());
+        assertTrue(errors.get(0).contains(message), errors.toString());
+        assertFalse(stack.canUndo());
+        assertEquals(10, fixture.first().getBounds().getX());
+        assertEquals(400, fixture.second().getBounds().getX());
+        assertSame(fixture.old(), fixture.connection().getBendpoints().get(0));
+    }
+
+    private record RoutingFixture(IDiagramModelGroup first, IDiagramModelGroup second,
+            IDiagramModelConnection connection, IDiagramModelBendpoint old, GroupFigure firstFigure,
+            GroupFigure secondFigure) {
+    }
+
+    private void syncGroupFigure(IDiagramModelGroup group, GroupFigure figure) {
+        group.eAdapters().add(new AdapterImpl() {
+            @Override
+            public void notifyChanged(Notification notification) {
+                var bounds = group.getBounds();
+                figure.setBounds(new Rectangle(bounds.getX(), bounds.getY(), bounds.getWidth(),
+                        bounds.getHeight()));
+                figure.validate();
+            }
+        });
+    }
+
     private GraphicalEditPart groupPart(Figure figure) {
         return proxy(GraphicalEditPart.class, (method, arguments) -> switch (method) {
             case "getFigure" -> figure;
@@ -1326,6 +1711,19 @@ class LayeredLayoutHandlerTest {
     }
 
     private static class LockableGroup extends DiagramModelGroup implements ILockable {
+        @Override
+        public boolean isLocked() {
+            return true;
+        }
+
+        @Override
+        public void setLocked(boolean value) {
+            throw new UnsupportedOperationException();
+        }
+
+    }
+
+    private static class LockableConnection extends DiagramModelConnection implements ILockable {
         @Override
         public boolean isLocked() {
             return true;

@@ -14,6 +14,8 @@ import org.archilayout.core.Direction;
 import org.archilayout.core.Edge;
 import org.archilayout.core.Graph;
 import org.archilayout.core.Node;
+import org.archilayout.core.OrthogonalRouter;
+import org.archilayout.core.OrthogonalRouter.Obstacle;
 import org.archilayout.core.Position;
 import org.archilayout.elk.ElkLayout;
 import org.eclipse.draw2d.geometry.Dimension;
@@ -27,8 +29,10 @@ import com.archimatetool.editor.diagram.commands.SetConstraintObjectCommand;
 import com.archimatetool.model.IArchimateFactory;
 import com.archimatetool.model.IBounds;
 import com.archimatetool.model.IDiagramModel;
+import com.archimatetool.model.IDiagramModelBendpoint;
 import com.archimatetool.model.IDiagramModelConnection;
 import com.archimatetool.model.IDiagramModelContainer;
+import com.archimatetool.model.IDiagramModelGroup;
 import com.archimatetool.model.IDiagramModelObject;
 import com.archimatetool.model.ILockable;
 
@@ -36,14 +40,16 @@ import com.archimatetool.model.ILockable;
  * Builds an undoable layout for diagram instances.
  *
  * Nested sibling selections require a host-verified content area. Explicitly
- * selected containers can move with bounded subtrees. Connections and stored
- * bendpoints are preserved without recomputing routes.
+ * selected containers can move with bounded subtrees. The public constructors
+ * preserve existing bendpoints; the host adapter can request recomputation for
+ * a restricted set of geometries.
  */
 public final class LayeredDiagramLayout {
     private final Function<IDiagramModelObject, Dimension> measure;
     private final BiFunction<Graph, Direction, Map<String, Position>> compute;
     private final String commandLabel;
     private final Function<IDiagramModelObject, Rectangle> safeArea;
+    private final boolean recomputeRoutes;
 
     /**
      * Uses stored bounds as the measured size. Objects with automatic sizes require
@@ -90,16 +96,17 @@ public final class LayeredDiagramLayout {
             BiFunction<Graph, Direction, Map<String, Position>> compute, String commandLabel) {
         this(measure, compute, commandLabel, object -> {
             throw new IllegalArgumentException("Nested objects are not supported by this layout");
-        });
+        }, false);
     }
 
     LayeredDiagramLayout(Function<IDiagramModelObject, Dimension> measure,
             BiFunction<Graph, Direction, Map<String, Position>> compute, String commandLabel,
-            Function<IDiagramModelObject, Rectangle> safeArea) {
+            Function<IDiagramModelObject, Rectangle> safeArea, boolean recomputeRoutes) {
         this.measure = java.util.Objects.requireNonNull(measure);
         this.compute = java.util.Objects.requireNonNull(compute);
         this.commandLabel = java.util.Objects.requireNonNull(commandLabel);
         this.safeArea = java.util.Objects.requireNonNull(safeArea);
+        this.recomputeRoutes = recomputeRoutes;
     }
 
     /**
@@ -217,6 +224,7 @@ public final class LayeredDiagramLayout {
         List<IBounds> originalBounds = new ArrayList<>();
         List<IBounds> layoutBounds = new ArrayList<>();
         List<LayoutRectangle> newBounds = new ArrayList<>();
+        Map<IDiagramModelObject, LayoutRectangle> geometry = new LinkedHashMap<>();
         for (int index = 0; index < objects.size(); index++) {
             IDiagramModelObject object = objects.get(index);
             Position position = positions.get(object.getId());
@@ -248,6 +256,7 @@ public final class LayeredDiagramLayout {
                 throw new IllegalArgumentException("The layout would overlap selected objects");
             }
             newBounds.add(rectangle);
+            geometry.put(object, rectangle);
         }
         Map<IDiagramModelObject, Dimension> stationarySizes = new LinkedHashMap<>();
         for (IDiagramModelObject stationary : siblingContainer.getChildren()) {
@@ -271,7 +280,12 @@ public final class LayeredDiagramLayout {
             if (newBounds.stream().anyMatch(rectangle -> rectangle.overlaps(obstacle))) {
                 throw new IllegalArgumentException("The layout would overlap an unselected object");
             }
+            geometry.put(stationary, obstacle);
         }
+        Map<IDiagramModelObject, Rectangle> routeAreas = new LinkedHashMap<>();
+        List<RouteChange> routeChanges = recomputeRoutes
+                ? planRoutes(diagram, parent, geometry, connections, routeAreas)
+                : List.of();
         IDiagramModelObject safeParent = parent;
         Rectangle originalArea = allowed;
         return new Command(commandLabel) {
@@ -284,7 +298,7 @@ public final class LayeredDiagramLayout {
                     return false;
                 }
                 return sameMeasuredSizes() && sameAutomaticSizes() && sameSafeArea()
-                        && EcoreUtil.equals(diagram, snapshot);
+                        && sameRouteAreas() && EcoreUtil.equals(diagram, snapshot);
             }
 
             private boolean sameMeasuredSizes() {
@@ -335,6 +349,7 @@ public final class LayeredDiagramLayout {
                 }
                 runAtomically(() -> {
                     apply(layoutBounds);
+                    applyRoutes(true);
                     requireStableAutomaticSizes();
                     undoSnapshot = EcoreUtil.copy(diagram);
                 });
@@ -343,7 +358,7 @@ public final class LayeredDiagramLayout {
             @Override
             public boolean canUndo() {
                 return undoSnapshot != null && (safeParent == null || sameMeasuredSizes())
-                        && sameAutomaticSizes() && sameSafeArea()
+                        && sameAutomaticSizes() && sameSafeArea() && sameRouteAreas()
                         && EcoreUtil.equals(diagram, undoSnapshot);
             }
 
@@ -355,6 +370,7 @@ public final class LayeredDiagramLayout {
                 }
                 runAtomically(() -> {
                     apply(originalBounds);
+                    applyRoutes(false);
                     requireStableAutomaticSizes();
                     redoSnapshot = EcoreUtil.copy(diagram);
                 });
@@ -364,7 +380,7 @@ public final class LayeredDiagramLayout {
             @Override
             public boolean canRedo() {
                 return redoSnapshot != null && (safeParent == null || sameMeasuredSizes())
-                        && sameAutomaticSizes() && sameSafeArea()
+                        && sameAutomaticSizes() && sameSafeArea() && sameRouteAreas()
                         && EcoreUtil.equals(diagram, redoSnapshot);
             }
 
@@ -376,6 +392,7 @@ public final class LayeredDiagramLayout {
                 }
                 runAtomically(() -> {
                     apply(layoutBounds);
+                    applyRoutes(true);
                     requireStableAutomaticSizes();
                     undoSnapshot = EcoreUtil.copy(diagram);
                 });
@@ -413,10 +430,32 @@ public final class LayeredDiagramLayout {
                 }
             }
 
+            private boolean sameRouteAreas() {
+                for (var entry : routeAreas.entrySet()) {
+                    if (!entry.getValue().equals(safeArea.apply(entry.getKey()))) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            private void applyRoutes(boolean layout) {
+                for (RouteChange change : routeChanges) {
+                    var bendpoints = change.connection().getBendpoints();
+                    bendpoints.clear();
+                    bendpoints.addAll(layout ? change.layout() : change.original());
+                }
+            }
+
             private void runAtomically(Runnable operation) {
                 List<IBounds> restore = new ArrayList<>();
                 for (IDiagramModelObject object : objects) {
                     restore.add(object.getBounds().getCopy());
+                }
+                Map<IDiagramModelConnection, List<IDiagramModelBendpoint>> restoreRoutes = new LinkedHashMap<>();
+                for (RouteChange change : routeChanges) {
+                    restoreRoutes.put(change.connection(),
+                            List.copyOf(change.connection().getBendpoints()));
                 }
                 try {
                     operation.run();
@@ -428,10 +467,94 @@ public final class LayeredDiagramLayout {
                             error.addSuppressed(rollbackError);
                         }
                     }
+                    for (var entry : restoreRoutes.entrySet()) {
+                        try {
+                            entry.getKey().getBendpoints().clear();
+                            entry.getKey().getBendpoints().addAll(entry.getValue());
+                        } catch (RuntimeException | Error rollbackError) {
+                            error.addSuppressed(rollbackError);
+                        }
+                    }
                     throw error;
                 }
             }
         };
+    }
+
+    private List<RouteChange> planRoutes(IDiagramModel diagram, IDiagramModelObject parent,
+            Map<IDiagramModelObject, LayoutRectangle> geometry,
+            Set<IDiagramModelConnection> connections,
+            Map<IDiagramModelObject, Rectangle> routeAreas) {
+        if (parent != null
+                || diagram.getConnectionRouterType() != IDiagramModel.CONNECTION_ROUTER_BENDPOINT) {
+            throw new IllegalArgumentException(
+                    "Route recomputation requires flat groups and the bendpoint router");
+        }
+        for (var entry : geometry.entrySet()) {
+            IDiagramModelObject object = entry.getKey();
+            if (!(object instanceof IDiagramModelGroup group) || !group.getChildren().isEmpty()
+                    || object.getBounds().getWidth() <= 0 || object.getBounds().getHeight() <= 0) {
+                throw new IllegalArgumentException(
+                        "Route recomputation supports only fixed-size empty rectangular groups");
+            }
+            Rectangle area = safeArea.apply(object);
+            if (area == null) {
+                throw new IllegalArgumentException(
+                        "Cannot prove rectangular group geometry for route recomputation");
+            }
+            routeAreas.put(object, area.getCopy());
+        }
+        var changes = new ArrayList<RouteChange>();
+        var pairs = new HashSet<Set<IDiagramModelObject>>();
+        for (IDiagramModelConnection connection : connections) {
+            if (!(connection.getSource() instanceof IDiagramModelObject source)
+                    || !(connection.getTarget() instanceof IDiagramModelObject target)
+                    || source == target || !geometry.containsKey(source)
+                    || !geometry.containsKey(target) || !connection.getSourceConnections().isEmpty()
+                    || !connection.getTargetConnections().isEmpty()
+                    || (connection instanceof ILockable lockable && lockable.isLocked())) {
+                throw new IllegalArgumentException(
+                        "Cannot recompute locked, self-loop, or connection-attached routes");
+            }
+            if (!pairs.add(Set.of(source, target))) {
+                throw new IllegalArgumentException("Cannot recompute parallel connection routes");
+            }
+            LayoutRectangle from = geometry.get(source);
+            LayoutRectangle to = geometry.get(target);
+            if (from.width() % 2 != 0 || from.height() % 2 != 0 || to.width() % 2 != 0
+                    || to.height() % 2 != 0) {
+                throw new IllegalArgumentException("Route endpoints require even fixed dimensions");
+            }
+            var obstacles = new ArrayList<Obstacle>();
+            for (var entry : geometry.entrySet()) {
+                if (entry.getKey() != source && entry.getKey() != target) {
+                    obstacles.add(entry.getValue().obstacle());
+                }
+            }
+            var points = new OrthogonalRouter().routeBetween(from.obstacle(), to.obstacle(),
+                    obstacles, 10);
+            var bendpoints = new ArrayList<IDiagramModelBendpoint>();
+            for (int i = 1; i < points.size() - 1; i++) {
+                var point = points.get(i);
+                var bendpoint = IArchimateFactory.eINSTANCE.createDiagramModelBendpoint();
+                bendpoint.setStartX(offset(point.x(), from.x(), from.width()));
+                bendpoint.setStartY(offset(point.y(), from.y(), from.height()));
+                bendpoint.setEndX(offset(point.x(), to.x(), to.width()));
+                bendpoint.setEndY(offset(point.y(), to.y(), to.height()));
+                bendpoints.add(bendpoint);
+            }
+            changes.add(new RouteChange(connection, List.copyOf(connection.getBendpoints()),
+                    List.copyOf(bendpoints)));
+        }
+        return List.copyOf(changes);
+    }
+
+    private static int offset(int point, int origin, int size) {
+        long offset = (long) point - ((long) origin + size / 2);
+        if (offset < Integer.MIN_VALUE || offset > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Bendpoint offset is outside diagram coordinates");
+        }
+        return (int) offset;
     }
 
     private static List<IDiagramModelObject> outermostSelection(List<?> selection) {
@@ -506,10 +629,15 @@ public final class LayeredDiagramLayout {
     }
 
     private record LayoutRectangle(int x, int y, int width, int height) {
+        private Obstacle obstacle() {
+            return new Obstacle(x, y, (int) ((long) x + width), (int) ((long) y + height));
+        }
+
         private void validateExtent() {
             if ((long) x + width > Integer.MAX_VALUE || (long) y + height > Integer.MAX_VALUE) {
                 throw new IllegalArgumentException("Object extent is outside diagram coordinates");
             }
+
         }
 
         private boolean overlaps(LayoutRectangle other) {
@@ -522,5 +650,10 @@ public final class LayeredDiagramLayout {
             return x >= area.x && y >= area.y && (long) x + width <= (long) area.x + area.width
                     && (long) y + height <= (long) area.y + area.height;
         }
+
+    }
+
+    private record RouteChange(IDiagramModelConnection connection,
+            List<IDiagramModelBendpoint> original, List<IDiagramModelBendpoint> layout) {
     }
 }

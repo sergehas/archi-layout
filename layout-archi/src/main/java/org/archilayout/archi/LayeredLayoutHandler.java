@@ -72,6 +72,14 @@ public final class LayeredLayoutHandler extends AbstractHandler {
         }
     }
 
+    /** How layout affects connection routes. */
+    public enum Routing {
+        /** Keep existing bendpoints. */
+        PRESERVE,
+        /** Recompute supported connections. */
+        RECOMPUTE
+    }
+
     /**
      * Validated layout choices.
      *
@@ -81,12 +89,29 @@ public final class LayeredLayoutHandler extends AbstractHandler {
      *            layout direction
      * @param spacing
      *            finite positive separation in diagram coordinates
+     * @param routing
+     *            connection-routing policy
      */
-    public record Settings(Algorithm algorithm, Direction direction, double spacing) {
+    public record Settings(Algorithm algorithm, Direction direction, double spacing,
+            Routing routing) {
+        /**
+         * Preserves existing routes.
+         *
+         * @param algorithm
+         *            algorithm to apply
+         * @param direction
+         *            layout direction
+         * @param spacing
+         *            finite positive separation
+         */
+        public Settings(Algorithm algorithm, Direction direction, double spacing) {
+            this(algorithm, direction, spacing, Routing.PRESERVE);
+        }
+
         /** Rejects incomplete choices and invalid spacing. */
         public Settings {
-            if (algorithm == null || direction == null || !Double.isFinite(spacing)
-                    || spacing <= 0) {
+            if (algorithm == null || direction == null || !Double.isFinite(spacing) || spacing <= 0
+                    || routing == null) {
                 throw new IllegalArgumentException(
                         "Select an algorithm and direction and enter finite positive spacing");
             }
@@ -178,7 +203,8 @@ public final class LayeredLayoutHandler extends AbstractHandler {
             }
             var layout = new LayeredDiagramLayout(object -> measure(viewer, object),
                     (graph, direction) -> compute(graph, direction, settings),
-                    settings.algorithm() + " layout", object -> safeArea(viewer, object));
+                    settings.algorithm() + " layout", object -> safeArea(viewer, object),
+                    settings.routing() == Routing.RECOMPUTE);
             var command = layout.createCommand(editor.getModel(), objects, settings.direction());
             CommandStack stack = editor.getAdapter(CommandStack.class);
             if (stack == null || !command.canExecute()) {
@@ -310,6 +336,7 @@ public final class LayeredLayoutHandler extends AbstractHandler {
             spacing.setData("layout.spacing");
             spacing.setText("30");
             spacing.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
             return area;
         }
 

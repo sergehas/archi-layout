@@ -108,6 +108,10 @@ A diagram author can safely arrange nested content and optionally recompute its 
   that their coordinates are current. A detached-figure pixel comparison passed for one top-label
   case, but stale styling, zoom, and geometry changes during application remain unverified. Labeled
   groups remain unsupported until a safe freshness and coordinate policy is verified.
+- In detached Windows host tests of the uncommitted routing prototype, a listener failure during
+  undo or redo restored the previous diagram state but caused GEF's command stack to lose the
+  affected history entry. The stack removes the undo entry before invoking the command and does not
+  restore it when the invocation throws. Issue #10 tracks a safe recovery and reporting policy.
 
 ### Candidate nested-layout policy
 
@@ -164,6 +168,10 @@ accepted:
 
 ## 9. Risks
 
+- 🔴 **R-04** — A host listener failure during undo or redo can remove the command history entry
+  even when diagram rollback succeeds; resolve the recovery and reporting policy in issue #10 before
+  exposing route recomputation.
+  - Status: **Open**
 - 🔴 **R-03** — Safe child placement after resizing container shapes and labels is not established
   from the inspected host APIs; define and verify a conservative policy before enabling general
   nesting and container resizing.
