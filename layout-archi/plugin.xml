@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?eclipse version="3.4"?>
 <plugin>
-   <extension point="org.eclipse.ui.commands">
-      <command id="org.archilayout.archi.layered" name="Diagram Layout"/>
-   </extension>
-   <extension point="org.eclipse.ui.handlers">
-      <handler commandId="org.archilayout.archi.layered" class="org.archilayout.archi.LayeredLayoutHandler"/>
-   </extension>
-   <extension point="org.eclipse.ui.menus">
-      <menuContribution locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
-         <command commandId="org.archilayout.archi.layered" label="Diagram Layout" style="push"/>
-      </menuContribution>
-   </extension>
+    <extension point="org.eclipse.ui.commands">
+        <command id="org.archilayout.archi.layered" name="Diagram Layout" />
+    </extension>
+    <extension point="org.eclipse.ui.handlers">
+        <handler commandId="org.archilayout.archi.layered"
+            class="org.archilayout.archi.LayeredLayoutHandler" />
+    </extension>
+    <extension point="org.eclipse.ui.menus">
+        <menuContribution
+            locationURI="popup:ArchimateDiagramEditorContextMenuProvider?before=rename">
+            <command commandId="org.archilayout.archi.layered" label="Diagram Layout"
+                style="push" />
+        </menuContribution>
+    </extension>
 </plugin>

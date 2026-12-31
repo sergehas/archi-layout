@@ -120,7 +120,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "development_commit=$development_commit" >> "$GITHUB_OUTPUT"
-      - name: Build and verify the tagged release
+      - name: Build, package, and verify the tagged release
         id: verify
         shell: pwsh
         env:
@@ -131,6 +131,14 @@ jobs:
             throw "Could not check out release tag $env:TAG"
           }
           ./scripts/verify-archi.ps1
+      - name: Smoke-test plugin archive in Archi
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          archive="layout-archi/target/archi-layout-$VERSION.archiplugin"
+          product=".archi-deps/archi/com.archimatetool.editor.product/target/products/Archi-linux.gtk.x86_64.zip"
+          bash scripts/smoke-archiplugin.sh "$archive" "$product"
       - name: Package source
         id: package
         env:

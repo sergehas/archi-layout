@@ -12,3 +12,31 @@ jobs:
   checks:
     name: Checks
     uses: ./.github/workflows/checks.yml
+
+  distribution-smoke:
+    name: Distribution startup smoke test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: stCarolas/setup-maven@12eb41b233df95d49b0c11fc1b5bc8312e5d4ce0 # v5.1
+        with:
+          maven-version: "3.10.3"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+      - name: Build Archi and plugin bundles
+        shell: bash
+        run: xvfb-run -a pwsh -NoProfile -File scripts/verify-archi.ps1 -DistributionOnly
+      - name: Smoke-test archive in Archi
+        shell: bash
+        run: |
+          version="$(awk -F '[<>]' '/<version>/{print $3; exit}' pom.xml)"
+          archive="layout-archi/target/archi-layout-$version.archiplugin"
+          product=".archi-deps/archi/com.archimatetool.editor.product/target/products/Archi-linux.gtk.x86_64.zip"
+          bash scripts/smoke-archiplugin.sh "$archive" "$product"

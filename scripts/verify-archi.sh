@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 
+# Verifies the project against the pinned Archi 5.12.1 source.
+#
+# Usage: bash scripts/verify-archi.sh
+# The script clones or reuses the Archi source under .archi-deps, builds its p2 repository,
+# runs the Maven reactor with the archi profile, and checks JaCoCo source coverage.
+
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -44,10 +44,9 @@ routes. Explicitly selected containers can also move with their bounded, unlocke
 descendants are not independently arranged. Automatic dimensions require stable figure measurements
 and remain automatic.
 
-Distribution is blocked pending a qualified review of the project license and the actual ELK/Xbase
-dependency combination. The available evidence identifies a compatibility question, not a proven
-prohibition. Do not distribute dependencies or change the project license without a decision. Pure
-tree, grid, star, and cluster calculations and the flat host slice can be developed independently.
+Distribution remains blocked pending final dependency, notice/source-access, and installed-host
+checks; see the [distribution specification](./distribution/SPEC.md). Pure tree, grid, star, and
+cluster calculations and the flat host slice can be developed independently.
 
 ## Verification evidence
 

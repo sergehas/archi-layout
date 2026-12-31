@@ -40,16 +40,18 @@ bash scripts/verify-archi.sh
 
 On its first run, the script clones the pinned Archi 5.12.1 source under `.archi-deps`, builds its
 p2 repository, and then runs the Archi and ELK OSGi tests. Subsequent runs reuse that repository.
-The source build and the Archi profile use Maven's `maven.resolver.validation=mild` setting because
-Archi bundles contain nested JAR classpath entries that Maven 3.10's stricter resolver rejects. The
-script checks JaCoCo branch and method coverage at 90% per Java source file and fails if coverage
-data or a source-file report is missing.
+The Archi profile also assembles `layout-archi/target/archi-layout-<version>.archiplugin`; the
+release workflow smoke-tests this archive but does not publish it. The source build and the Archi
+profile use Maven's `maven.resolver.validation=mild` setting because Archi bundles contain nested
+JAR classpath entries that Maven 3.10's stricter resolver rejects. The script checks JaCoCo branch
+and method coverage at 90% per Java source file and fails if coverage data or a source-file report
+is missing.
 
 The SWT dialog tests require a graphical display. On headless Linux, provide Xvfb and run
 `xvfb-run -a pwsh -NoProfile -File scripts/verify-archi.ps1`.
 
-To format all Java modules with the shared Eclipse profile, first run verification to create the
-local Archi p2 repository, then run:
+To format Java, XML, and Markdown files, first run verification to create the local Archi p2
+repository, then run:
 
 ```powershell
 $site = Resolve-Path .archi-deps/archi/com.archimatetool.editor.product/site/target/repository
@@ -57,10 +59,12 @@ $repository = [System.Uri]::new($site.Path + [System.IO.Path]::DirectorySeparato
 mvn -Parchi "-Darchi.p2.repository=$repository" "-Dmaven.resolver.validation=mild" spotless:apply
 ```
 
-Spotless uses Prettier for Markdown and targets a 100-character prose width. This is not a hard
-line-length limit, and Prettier does not format Mermaid diagrams. Spotless downloads its pinned
-Prettier version from npm when necessary. For automatic discovery, the Node.js executable must be
-next to the npm executable found on `PATH`.
+Spotless uses Eclipse formatters for Java and XML, excluding generated `target` directories, the
+local `.archi-deps` checkout, and `test-data` fixtures from XML formatting. It uses Prettier for
+Markdown and targets a 100-character prose width. This is not a hard line-length limit, and Prettier
+does not format Mermaid diagrams. Spotless downloads its pinned Prettier version from npm when
+necessary. For automatic discovery, the Node.js executable must be next to the npm executable found
+on `PATH`.
 
 On Windows, if `mvn spotless:apply` reports that it cannot find Node.js even though `node --version`
 works, an earlier `npm.cmd` on `PATH` may be in a different directory. Put the directory containing
@@ -92,10 +96,27 @@ The macOS job also fails during SWT test setup on `macos-latest`; changing the r
 resolve the `Invalid thread access` error. The integration tests are not an installed-Archi
 end-to-end test.
 
+The push and release workflows also build a `.archiplugin` and run a Linux startup smoke test in a
+clean Archi 5.12.1 product. The smoke test stages the archive contents in `dropins` and checks OSGi
+bundle discovery; it does not exercise the plugin manager, layout execution, undo/redo, upgrade or
+removal.
+
+On Linux, run the same smoke test locally with Java 21, Bash, `unzip`, Xvfb (`xvfb-run` and `xauth`),
+and GNU `timeout`:
+
+```bash
+bash scripts/smoke-archiplugin.sh \
+  layout-archi/target/archi-layout-0.1.0-SNAPSHOT.archiplugin \
+  .archi-deps/archi/com.archimatetool.editor.product/target/products/Archi-linux.gtk.x86_64.zip
+```
+
+The optional third argument sets the startup timeout in seconds (default: 45). The test uses a
+temporary product, Archi home, and workspace; it does not modify an existing Archi installation.
+
 ## Installation
 
-An installable archive is not available yet. Packaging and dependency review are tracked in the
-[distribution specification](docs/specs/distribution/SPEC.md).
+A verified installable release archive is not available yet. Packaging and dependency verification
+are tracked in the [distribution specification](docs/specs/distribution/SPEC.md).
 
 Once a reviewed `.archiplugin` archive is available, the intended Archi 5.12.1 installation path is:
 
@@ -106,6 +127,12 @@ Once a reviewed `.archiplugin` archive is available, the intended Archi 5.12.1 i
 
 These steps are based on the Archi 5.12.1 source and have not yet been verified with this plugin in
 an installed host. Upgrade, removal, and the handling of shared dependencies also remain unverified.
+
+## License and dependencies
+
+The project is licensed under [MIT](LICENSE). See the
+[distribution specification](docs/specs/distribution/SPEC.md) for third-party distribution
+requirements.
 
 ## Releases
 
