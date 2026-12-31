@@ -1,6 +1,6 @@
 # Issue Tracker: GitHub
 
-Issues and specs for this repository live in GitHub Issues.
+Issues live in GitHub Issues. Feature specifications and the roadmap live in `docs/specs/`.
 
 Repository: `sergehas/archi-layout`
 

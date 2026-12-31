@@ -30,8 +30,8 @@ Related ADRs: <none>
 ## 4. User Stories and Acceptance Criteria
 
 - As a <role>, I want <capability>, so that <benefit>.
-  - Given <context> When <action> Then <observable outcome>
-  - Given <invalid context> When <action> Then <diagnostic or rejection>
+  - **AC-01**: Given <context> When <action> Then <observable outcome>
+  - **AC-02**: Given <invalid context> When <action> Then <diagnostic or rejection>
 
 ## 5. Business Rules
 
@@ -53,10 +53,8 @@ Related ADRs: <none>
 
 ## 8. Test Strategy
 
-- Unit or pure layout tests:
-- Adapter tests:
-- OSGi or host integration tests:
-- Coverage: 90% branch and method coverage per Java source file.
+- Applicable verification levels and constraints:
+- Detailed criterion coverage and evidence: [test plan](./TEST-PLAN.md).
 
 ## 9. Risks
 
