@@ -2,15 +2,29 @@
 
 # Verifies the project against the pinned Archi 5.12.1 source.
 #
-# Usage: bash scripts/verify-archi.sh
 # The script clones or reuses the Archi source under .archi-deps, builds its p2 repository,
 # runs the Maven reactor with the archi profile, and checks JaCoCo source coverage.
+#
+# Usage: bash scripts/verify-archi.sh [--distribution-only]
 
 set -euo pipefail
+
+distribution_only=false
+if [[ $# -gt 1 ]]; then
+    printf 'Usage: bash scripts/verify-archi.sh [--distribution-only]\n' >&2
+    exit 1
+fi
+if [[ $# -eq 1 && "$1" == "--distribution-only" ]]; then
+    distribution_only=true
+elif [[ $# -eq 1 ]]; then
+    printf 'Usage: bash scripts/verify-archi.sh [--distribution-only]\n' >&2
+    exit 1
+fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source="$root/.archi-deps/archi"
 site="$source/com.archimatetool.editor.product/site/target/repository"
+linux_product="$source/com.archimatetool.editor.product/target/products/Archi-linux.gtk.x86_64.zip"
 commit="2e3c4235acce74aeeedba8026b7c721d16b0cf84"
 
 invoke_maven() {
@@ -29,7 +43,7 @@ if [[ "$actual" != "$commit" ]]; then
     exit 1
 fi
 
-if [[ ! -f "$site/content.jar" ]]; then
+if [[ ! -f "$site/content.jar" || ! -f "$linux_product" ]]; then
     invoke_maven -B -ntp -f "$source/pom.xml" \
         -Pproduct -DskipTests -Dmaven.resolver.validation=mild clean verify
 fi
@@ -38,16 +52,43 @@ if [[ ! -f "$site/content.jar" ]]; then
     printf 'The Archi p2 repository is missing: %s\n' "$site" >&2
     exit 1
 fi
+if [[ ! -f "$linux_product" ]]; then
+    printf 'The Archi Linux product archive is missing: %s\n' "$linux_product" >&2
+    exit 1
+fi
 
 if command -v cygpath >/dev/null 2>&1; then
     repository_path="$(cygpath -m "$site")"
+    repository="file:///$repository_path"
 else
     repository_path="$site"
+    repository="file://$repository_path"
 fi
-repository="file:///$repository_path"
 
-invoke_maven -B -ntp -Parchi "-Darchi.p2.repository=$repository" \
-    -Dmaven.resolver.validation=mild -Dtycho.localArtifacts=ignore clean verify
+build_arguments=(-B -ntp -Parchi "-Darchi.p2.repository=$repository"
+    -Dmaven.resolver.validation=mild -Dtycho.localArtifacts=ignore)
+if [[ "$distribution_only" == true ]]; then
+    build_arguments+=(-DskipTests clean verify)
+else
+    build_arguments+=(clean verify)
+fi
+invoke_maven "${build_arguments[@]}"
+
+version="$(sed -n '/<project/{n;p;}' "$root/pom.xml" | sed -n 's:.*<version>\([^<]*\)</version>.*:\1:p' | head -n 1)"
+if [[ -z "$version" ]]; then
+    version="$(awk -F '[<>]' '/<version>/{print $3; exit}' "$root/pom.xml")"
+fi
+archive_zip="$root/layout-archi/target/archi-layout-$version-archiplugin.zip"
+archive="$root/layout-archi/target/archi-layout-$version.archiplugin"
+if [[ ! -f "$archive_zip" ]]; then
+    printf 'The Maven assembly did not produce an archive: %s\n' "$archive_zip" >&2
+    exit 1
+fi
+mv -f "$archive_zip" "$archive"
+
+if [[ "$distribution_only" == true ]]; then
+    exit 0
+fi
 
 coverage="$root/target/jacoco.exec"
 if [[ ! -f "$coverage" ]] || [[ ! -s "$coverage" ]]; then

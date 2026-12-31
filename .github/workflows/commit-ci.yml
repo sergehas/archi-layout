@@ -32,7 +32,7 @@ jobs:
           node-version: "26"
       - name: Build Archi and plugin bundles
         shell: bash
-        run: xvfb-run -a pwsh -NoProfile -File scripts/verify-archi.ps1 -DistributionOnly
+        run: xvfb-run -a bash scripts/verify-archi.sh --distribution-only
       - name: Smoke-test archive in Archi
         shell: bash
         run: |

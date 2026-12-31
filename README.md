@@ -9,7 +9,7 @@ for the intended behavior.
 - JDK 21, including `java` and `javac`; set `JAVA_HOME` to the JDK.
 - Apache Maven 3.10.3 on `PATH`.
 - Node.js 26 and npm on `PATH` for Spotless Markdown formatting.
-- Git and PowerShell 7 (`pwsh`) or Git Bash.
+- Git and Bash. Use PowerShell 7 (`pwsh`) on Windows.
 - Network access to Maven Central, npm, the Eclipse p2 repositories, and GitHub for dependencies and
   the Archi 5.12.1 source. The build does not install a JDK, Maven, or Node.js.
 
@@ -47,8 +47,23 @@ JAR classpath entries that Maven 3.10's stricter resolver rejects. The script ch
 and method coverage at 90% per Java source file and fails if coverage data or a source-file report
 is missing.
 
+To build local plugin artifacts without the tests and coverage checks:
+
+```powershell
+pwsh -File scripts/verify-archi.ps1 -DistributionOnly
+```
+
+```bash
+bash scripts/verify-archi.sh --distribution-only
+```
+
+The build produces:
+
+- The Archi bundle JAR at `layout-archi/target/org.archilayout.archi-<version>.jar`.
+- The local plugin archive at `layout-archi/target/archi-layout-<version>.archiplugin`.
+
 The SWT dialog tests require a graphical display. On headless Linux, provide Xvfb and run
-`xvfb-run -a pwsh -NoProfile -File scripts/verify-archi.ps1`.
+`xvfb-run -a bash scripts/verify-archi.sh`.
 
 To format Java, XML, and Markdown files, first run verification to create the local Archi p2
 repository, then run:
@@ -101,8 +116,8 @@ clean Archi 5.12.1 product. The smoke test stages the archive contents in `dropi
 bundle discovery; it does not exercise the plugin manager, layout execution, undo/redo, upgrade or
 removal.
 
-On Linux, run the same smoke test locally with Java 21, Bash, `unzip`, Xvfb (`xvfb-run` and `xauth`),
-and GNU `timeout`:
+On Linux, run the same smoke test locally with Java 21, Bash, `unzip`, Xvfb (`xvfb-run` and
+`xauth`), and GNU `timeout`:
 
 ```bash
 bash scripts/smoke-archiplugin.sh \
