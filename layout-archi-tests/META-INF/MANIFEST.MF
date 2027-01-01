@@ -7,6 +7,17 @@ Bundle-RequiredExecutionEnvironment: JavaSE-21
 Require-Bundle: org.archilayout.archi,
  org.archilayout.core,
  org.archilayout.elk,
- com.archimatetool.model
-Import-Package: org.junit.jupiter.api
+ com.archimatetool.model,
+ com.archimatetool.editor,
+ org.eclipse.core.commands,
+ org.eclipse.core.runtime,
+ org.eclipse.core.expressions,
+ org.eclipse.draw2d,
+ org.eclipse.emf.common,
+ org.eclipse.gef,
+ org.eclipse.jface,
+ org.eclipse.swt,
+ org.eclipse.ui
+Import-Package: org.junit.jupiter.api,
+ org.junit.jupiter.api.function
 

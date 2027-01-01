@@ -36,6 +36,8 @@ jobs:
   checks:
     needs: require-main
     uses: ./.github/workflows/checks.yml
+    with:
+      run_macos: true
 
   release:
     name: Version, tag, and publish
@@ -61,15 +63,11 @@ jobs:
           node-version: "26"
       - name: Prepare Archi target platform
         id: target
-        shell: pwsh
+        shell: bash
         run: |
-          ./scripts/verify-archi.ps1
-          $site = Join-Path $env:GITHUB_WORKSPACE ".archi-deps" "archi" `
-            "com.archimatetool.editor.product" "site" "target" "repository"
-          $repository = [System.Uri]::new(
-            (Resolve-Path -LiteralPath $site).Path + [System.IO.Path]::DirectorySeparatorChar
-          ).AbsoluteUri
-          "repository=$repository" >> $env:GITHUB_OUTPUT
+          bash scripts/verify-archi.sh
+          site="$GITHUB_WORKSPACE/.archi-deps/archi/com.archimatetool.editor.product/site/target/repository"
+          printf 'repository=file://%s/\n' "$site" >> "$GITHUB_OUTPUT"
       - name: Prepare release with Maven
         id: version
         env:
@@ -120,17 +118,22 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "development_commit=$development_commit" >> "$GITHUB_OUTPUT"
-      - name: Build and verify the tagged release
+      - name: Build, package, and verify the tagged release
         id: verify
-        shell: pwsh
+        shell: bash
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          git checkout --detach "$env:TAG"
-          if ($LASTEXITCODE -ne 0) {
-            throw "Could not check out release tag $env:TAG"
-          }
-          ./scripts/verify-archi.ps1
+          git checkout --detach "$TAG"
+          bash scripts/verify-archi.sh
+      - name: Smoke-test plugin archive in Archi
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          archive="layout-archi/target/archi-layout-$VERSION.archiplugin"
+          product=".archi-deps/archi/com.archimatetool.editor.product/target/products/Archi-linux.gtk.x86_64.zip"
+          bash scripts/smoke-archiplugin.sh "$archive" "$product"
       - name: Package source
         id: package
         env:

@@ -96,4 +96,13 @@ class ElkLayoutTest {
         assertThrows(IllegalArgumentException.class, () -> new Node(null, 80, 40));
         assertThrows(IllegalArgumentException.class, () -> new Node(" ", 80, 40));
     }
+
+    @Test
+    void rejectsMissingGraphOrDirection() {
+        var layout = new ElkLayout();
+        assertThrows(IllegalArgumentException.class,
+                () -> layout.layout(null, Direction.LEFT_TO_RIGHT));
+        assertThrows(IllegalArgumentException.class,
+                () -> layout.layout(new Graph(List.of(), List.of()), null));
+    }
 }

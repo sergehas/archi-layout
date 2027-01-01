@@ -2,6 +2,12 @@ name: Checks
 
 on:
   workflow_call:
+    inputs:
+      run_macos:
+        description: Run the verification matrix on macOS
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   format:
@@ -30,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-2022, macos-15-intel]
+        os: ${{ inputs.run_macos && fromJSON('["ubuntu-latest","windows-latest","macos-latest"]') || fromJSON('["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,9 +50,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
+      - name: Test verification script (Linux)
+        if: runner.os == 'Linux'
+        run: bash scripts/test-verify-archi.sh
       - name: Verify
-        shell: pwsh
-        run: ./scripts/verify-archi.ps1
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a bash scripts/verify-archi.sh
+          else
+            bash scripts/verify-archi.sh
+          fi
 
   codeql:
     name: CodeQL

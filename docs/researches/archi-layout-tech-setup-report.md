@@ -125,8 +125,9 @@ is an example, not a complete layout-plugin bill of materials.[^20]
 For ELK, resolve and package whatever the **actual host lacks**; do not assume one layered JAR is
 sufficient. ELK warns about service discovery across Equinox class-loader realms, and its plain-Java
 example explicitly registers layout metadata. Verify algorithm discovery and a real layout inside
-the target Archi runtime. ELK's feature declares EPL-2.0 with a conditional GPL secondary-license
-notice; review the license and notices for all included artifacts before publishing.[^14][^23]
+the target Archi runtime. The cited ELK feature declares EPL-2.0 and a conditional GPL secondary
+license; see the [distribution specification](../specs/distribution/SPEC.md) for the current audit
+and release checks.[^14][^23]
 
 ## Coding, documentation and tests
 
@@ -146,10 +147,10 @@ notice; review the license and notices for all included artifacts before publish
 
 ### Recommended local policy
 
-Use the documented upstream indentation and braces, meaningful Javadoc for public APIs, correct
-license notices, focused JUnit tests and CI on supported platforms. Use formatter and
-static-analysis configuration only after selecting and documenting it; do not present a chosen
-formatter as an Archi requirement.
+Use the documented upstream indentation and braces, meaningful Javadoc for public APIs, the
+distribution notices specified in the [distribution specification](../specs/distribution/SPEC.md),
+focused JUnit tests and CI on supported platforms. Use formatter and static-analysis configuration
+only after selecting and documenting it; do not present a chosen formatter as an Archi requirement.
 
 This workspace separately states a **90% per-Java-file branch and function coverage** requirement.
 Preserve that local requirement when configuring the project; the research did not establish that it
@@ -186,7 +187,7 @@ that upstream requires this exact test matrix.[^10][^16][^17]
    ```
 
    The names shown are illustrative. The real bundle list must match the resolved runtime and
-   license review.
+   dependency and notice review.
 
 3. Upload the archive to a GitHub Release or another repository you control. Publish a compatibility
    matrix, install instructions, checksums and third-party notices.
@@ -228,7 +229,8 @@ observations, not upstream conventions.[^9]
 **Recommended setup, not an upstream mandate:**
 
 1. Consolidate a short project-wide instruction file around the chosen Archi release, Java baseline,
-   layer boundaries, actual build/test commands, licensing and release process.
+   layer boundaries, actual build/test commands and release process; link its distribution
+   requirements to the distribution specification.
 2. Rewrite or remove unrelated Ganttee instructions and broken references after reviewing their
    owners and current status; do not delete user changes automatically.
 3. Keep the reusable layout core and the host adapter visibly separate; require agents to verify
@@ -246,7 +248,7 @@ observations, not upstream conventions.[^9]
 2. Establish the release-matched target platform, minimal PDE/Tycho build and a CI smoke test.
    Verify the proposed standalone repository bootstrap rather than assuming it works.
 3. Create the independent layout core and tests; decide whether ELK is worth its OSGi dependency
-   closure and licensing work.
+   closure and packaging work.
 4. Add a minimal Archi popup contribution and one undoable command path. Test it inside Archi before
    expanding algorithms.
 5. Add focused behavioral and integration tests, the local coverage gate, and an

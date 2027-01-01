@@ -1,0 +1,18 @@
+Third-party runtime bundles included in this Archi plugin:
+
+org.eclipse.elk.graph 0.12.2 - EPL-2.0
+  Source: https://download.eclipse.org/elk/updates/releases/0.12.2/plugins/org.eclipse.elk.graph.source_0.12.2.jar
+org.eclipse.elk.core 0.12.2 - EPL-2.0
+  Source: https://download.eclipse.org/elk/updates/releases/0.12.2/plugins/org.eclipse.elk.core.source_0.12.2.jar
+org.eclipse.elk.alg.common 0.12.2 - EPL-2.0
+  Source: https://download.eclipse.org/elk/updates/releases/0.12.2/plugins/org.eclipse.elk.alg.common.source_0.12.2.jar
+org.eclipse.elk.alg.layered 0.12.2 - EPL-2.0
+  Source: https://download.eclipse.org/elk/updates/releases/0.12.2/plugins/org.eclipse.elk.alg.layered.source_0.12.2.jar
+org.eclipse.xtext.xbase.lib 2.44.0.v20260824-1228 - EPL-2.0
+  Source: https://download.eclipse.org/releases/2026-09/202609091000/plugins/org.eclipse.xtext.xbase.lib.source_2.44.0.v20260824-1228.jar
+
+The EPL-2.0 license text is included in EPL-2.0.html. Original bundle notices remain in each
+unmodified JAR. The ELK project also declares GPL-3.0-or-later as a conditional secondary license;
+see ELK-NOTICE.txt.
+
+Guava and EMF are provided by the supported Archi host and are not bundled.

@@ -11,8 +11,11 @@ Archi and Eclipse versions before implementation.
 
 ### Issue tracker
 
-Issues and specs live as local markdown files. Use local GitHub issues or `docs/specs/` only when
-those conventions exist in the repository.
+Issues live in GitHub; feature specs live in `docs/specs/`. See `docs/agents/issue-tracker.md`.
+
+### Pull requests
+
+Use the `submit-pr` skill to prepare, create, or update this repository's pull requests.
 
 ### Domain docs
 
@@ -91,7 +94,7 @@ Use the customization set in this folder:
 
 - Write feature specs with the `feature-spec` skill and follow
   [feature-spec.instructions.md](instructions/feature-spec.instructions.md).
-- Add specialist spec agents only when their workflows are established in this repository.
+- For spec lifecycle status, next steps, or roadmap requests, use the `spec-router` skill.
 
 ## Language
 

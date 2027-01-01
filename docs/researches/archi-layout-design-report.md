@@ -177,7 +177,8 @@ the threading rules of the actual application.
 2. Build the core graph and result contracts with a deterministic test backend. Prove selection and
    hierarchy mapping independently of any UI.
 3. Integrate and verify one layered backend and its four native or correctly transformed directions.
-   Package and license-check all dependencies.
+   Verify dependency notices and source access before packaging; see the
+   [distribution specification](../specs/distribution/SPEC.md).
 4. Add the Archi action, snapshot/mapping adapter and atomic undoable apply. Exercise selected-only
    and whole-diagram cases on realistic diagrams.
 5. Add tree mode with an explicit non-tree policy, then consider other algorithms only when all
