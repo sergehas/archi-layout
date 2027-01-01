@@ -13,6 +13,10 @@ Archi and Eclipse versions before implementation.
 
 Issues live in GitHub; feature specs live in `docs/specs/`. See `docs/agents/issue-tracker.md`.
 
+### Pull requests
+
+Use the `submit-pr` skill to prepare, create, or update this repository's pull requests.
+
 ### Domain docs
 
 Keep domain terms in `GLOSSARY.md` when present and record durable architecture decisions in

@@ -139,6 +139,8 @@ The project is licensed under [MIT](LICENSE).
 
 ## Releases
 
+Before running the release workflow, follow the `curate-changelog` skill's release preparation.
+
 Run the Release workflow on `main` and select a patch, minor, or major increment. The Apache Maven
 Release Plugin creates the release commit and tag, then commits the next development version to
 `main`. Tycho synchronizes the OSGi bundle versions for both commits. The workflow verifies the
