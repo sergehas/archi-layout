@@ -1,7 +1,7 @@
 ---
 Status: In Progress
 Owner: project contributors
-Last updated: 2026-12-30
+Last updated: 2027-01-01
 Related ADRs: 0001, 0002, 0004
 ---
 
@@ -49,8 +49,11 @@ A diagram author can highlight highly connected visual instances and their surro
   - Given isolated instances, When cluster layout is applied, Then each is retained as a singleton
     component.
 - As a diagram author, I want direction and failure behavior to be predictable.
-  - Given any supported direction, When either mode is applied, Then the first non-center position
-    is oriented toward that direction and remaining positions follow a deterministic order.
+  - Given any supported direction and a star or cluster with at least one non-center instance, When
+    either mode is applied, Then the first non-center visual rectangle center lies on the requested
+    cardinal side of the selected center's rectangle center and remaining positions follow a
+    deterministic order. For an empty input or a star or cluster containing only its center, radial
+    direction does not apply because there is no non-center position.
   - Given invalid graph input, When layout is requested, Then an actionable error is reported and no
     diagram changes are applied.
   - Given an empty input graph, When either pure layout is computed, Then no positions are returned.
@@ -63,8 +66,9 @@ A diagram author can highlight highly connected visual instances and their surro
 - Sort the remaining visual instances by graph distance from the center and then by ID. Place
   disconnected instances after reachable instances in single-center star mode.
 - Cluster membership uses weak connectivity. Sort components deterministically by their center ID.
-- The direction controls the starting side of the radial ordering; visual instances retain their
-  original dimensions and orientation.
+- Use visual rectangle centers for radial geometry, with the selected center's rectangle center as
+  the radial origin. Direction controls the starting cardinal side of the radial ordering; visual
+  instances retain their original dimensions and orientation.
 - Positive spacing, nonoverlap, nested coordinates, optional routing, and atomic undo follow the
   shared layout contracts.
 

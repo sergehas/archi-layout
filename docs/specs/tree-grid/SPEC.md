@@ -1,7 +1,7 @@
 ---
 Status: In Progress
 Owner: project contributors
-Last updated: 2026-12-30
+Last updated: 2027-01-01
 Related ADRs: 0001, 0002, 0004
 ---
 
@@ -60,7 +60,7 @@ A diagram author can choose a tree or grid arrangement without manually moving e
   element.
 - Build the spanning forest breadth-first, visiting outgoing neighbors by ID. Start with zero
   incoming-degree roots ordered by ID; start another tree at the smallest unvisited ID when a cycle
-  has no remaining root.
+  has no remaining root. Count self-loops in incoming degree when selecting roots.
 - Ignore self-loops and repeated edges when choosing forest parents, but preserve all connections in
   the model and in routing.
 - Grid order is by visual-instance ID. The number of cells along the fill axis is the ceiling of the

@@ -66,8 +66,8 @@ Use the [spec-router skill](../../.github/skills/spec-router/SKILL.md) for a lif
 | Lifecycle and feasibility | [#8](https://github.com/sergehas/archi-layout/issues/8) | This roadmap                       | Done        | ![Status: Done](https://img.shields.io/badge/status-Done-28A745?style=for-the-badge)                 | None       |
 | Core and host integration | [#9](https://github.com/sergehas/archi-layout/issues/9) | [Spec](./host-integration/SPEC.md) | In Progress | ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007EC6?style=for-the-badge) | #8         |
 | Layered layout and dialog | [#5](https://github.com/sergehas/archi-layout/issues/5) | [Spec](./layered/SPEC.md)          | In Progress | ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007EC6?style=for-the-badge) | #9         |
-| Tree and grid             | [#6](https://github.com/sergehas/archi-layout/issues/6) | [Spec](./tree-grid/SPEC.md)        | In Progress | ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007BFF?style=for-the-badge) | #5         |
-| Star and clusters         | [#4](https://github.com/sergehas/archi-layout/issues/4) | [Spec](./star-cluster/SPEC.md)     | In Progress | ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007BFF?style=for-the-badge) | #5         |
+| Tree and grid             | [#6](https://github.com/sergehas/archi-layout/issues/6) | [Spec](./tree-grid/SPEC.md)        | In Progress | ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007BFF?style=for-the-badge) | #5, #7     |
+| Star and clusters         | [#4](https://github.com/sergehas/archi-layout/issues/4) | [Spec](./star-cluster/SPEC.md)     | In Progress | ![Status: In Progress](https://img.shields.io/badge/status-In%20Progress-007BFF?style=for-the-badge) | #5, #7     |
 | Nesting and routing       | [#7](https://github.com/sergehas/archi-layout/issues/7) | [Spec](./nesting-routing/SPEC.md)  | Blocked     | ![Status: Blocked](https://img.shields.io/badge/status-Blocked-DC3545?style=for-the-badge)           | #9         |
 | Distribution              | [#3](https://github.com/sergehas/archi-layout/issues/3) | [Spec](./distribution/SPEC.md)     | Done        | ![Status: Done](https://img.shields.io/badge/status-Done-28A745?style=for-the-badge)                 | #8         |
 
@@ -79,6 +79,13 @@ See the [host integration](./host-integration/SPEC.md) and
 
 ## Verification evidence
 
-Feature-specific evidence and limitations are recorded in the specifications and test plans, where
-available. See the [distribution test plan](./distribution/TEST-PLAN.md) for distribution
-verification.
+Feature-specific coverage and evidence are recorded in the test plans:
+
+- [Host integration](./host-integration/TEST-PLAN.md) — draft; review has blockers.
+- [Layered layout and dialog](./layered/TEST-PLAN.md) — approved.
+- [Tree and grid](./tree-grid/TEST-PLAN.md) — draft; review has blockers.
+- [Star and clusters](./star-cluster/TEST-PLAN.md) — draft; review has blockers.
+- [Distribution](./distribution/TEST-PLAN.md) — completion evidence.
+
+The [nesting and routing issue](https://github.com/sergehas/archi-layout/issues/7) records its
+blockers and preceding status.
