@@ -1,8 +1,8 @@
 ---
 Status: In Progress
 Owner: project contributors
-Last updated: 2027-01-01
-Related ADRs: 0001, 0002, 0004
+Last updated: 2027-01-02
+Related ADRs: 0001, 0002, 0004, 0005
 ---
 
 # Feature: Tree and grid layouts
@@ -27,6 +27,8 @@ use the shared integration, nesting, routing, and undo contracts.
 
 - Altering semantic model elements or their relationships.
 - Automatically changing connections into a tree in the model.
+- Repairing host command history or guaranteeing recovery after host exceptions
+  ([ADR 0005](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md)).
 
 ## 3. Epic
 
@@ -50,8 +52,8 @@ A diagram author can choose a tree or grid arrangement without manually moving e
   - Given each of the four directions, When grid layout is applied, Then items fill each row or
     column in the selected direction before continuing to the next row or column.
 - As a diagram author, I want errors to leave my diagram unchanged.
-  - Given invalid graph input, When either layout is requested, Then an actionable error is reported
-    and no diagram change is applied.
+  - Given invalid graph input, When either layout is requested, Then it is rejected before writing,
+    an actionable error is reported, and no diagram change is applied.
   - Given an empty input graph, When either pure layout is computed, Then it returns no positions.
 
 ## 5. Business Rules
@@ -70,13 +72,17 @@ A diagram author can choose a tree or grid arrangement without manually moving e
   ordering; it must not rotate visual instances or change their dimensions.
 - Layout eligible sibling instances within their parent; nested coordinate and resize policies are
   governed by the host integration and nesting/routing specifications.
+- All plugin-owned commands follow the
+  [shared undo and host-failure contract](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md).
+  Normal successful undo/redo is required; host recovery is not.
 
 ## 6. Domain and Module Impact
 
 - Core types: reuse `Graph`, `Node`, `Edge`, `Direction`, and `Position`, extending shared contracts
   only when required by reviewed integration specs.
 - ELK changes: use the existing layered adapter for the directed spanning forest.
-- Archi adapter changes: expose both modes through the shared layout dialog and atomic command.
+- Archi adapter changes: expose both modes through the shared layout dialog and undoable host
+  command.
 - OSGi or packaging changes: include any new verified runtime dependencies in the distribution.
 
 ## 7. Archi Integration Impact
@@ -85,7 +91,8 @@ A diagram author can choose a tree or grid arrangement without manually moving e
 - Diagram mapping and coordinates: use stable visual-instance IDs and parent-local coordinates.
 - Undo/redo behavior: all geometry changes, including container resizing and optional routes, form
   one operation.
-- Error handling: reject invalid input before applying any diagram changes.
+- Error handling: reject invalid input before applying any diagram changes. Propagate host failures
+  and report them through the applicable plugin or host mechanism.
 
 ## 8. Test Strategy
 
@@ -93,6 +100,8 @@ A diagram author can choose a tree or grid arrangement without manually moving e
   graphs, cycles, multiple parents, self-loops, duplicate IDs, and missing endpoints.
 - Adapter tests: repeated semantic elements, selection and nested container coordinates.
 - OSGi or host integration tests: select each mode, apply it, undo, redo, and test routing options.
+  Use the shared integration checks for host-failure reporting, not algorithm-specific recovery
+  tests.
 - Coverage: 90% branch and method coverage per Java source file.
 
 ## 9. Risks
@@ -107,3 +116,13 @@ A diagram author can choose a tree or grid arrangement without manually moving e
   runtime dependencies?
   - Status: **Resolved** — Use ELK Layered for the spanning forest and a small host-neutral grid
     arrangement, as recorded in [ADR 0004](../../adr/0004-use-specialized-layouts-alongside-elk.md).
+
+## Review Record
+
+- Date: 2027-01-02
+- Reviewer: Copilot
+- Scope: Shared undo and host-failure contract only.
+- Baseline: Commit `c486b3680cc2f49e4484251240ceacdb9601b2aa` plus this dated contract revision.
+- Outcome: User approved ADR 0005 and documentation alignment. Affected historical plan baselines
+  are stale for this contract; full-feature review and approvals remain pending. Geometry, routing,
+  algorithm requirements, and In Progress status are unchanged.

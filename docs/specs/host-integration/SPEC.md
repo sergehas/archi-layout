@@ -1,8 +1,8 @@
 ---
 Status: In Progress
 Owner: project contributors
-Last updated: 2026-12-30
-Related ADRs: 0001, 0002, 0004, 0004
+Last updated: 2027-01-02
+Related ADRs: 0001, 0002, 0004, 0004, 0005
 ---
 
 # Feature: Host-neutral layout and Archi diagram integration
@@ -22,13 +22,15 @@ Full nesting and routing support remains outside that slice and requires verific
 
 - Preserve visual-instance identity, diagram semantics, containment, and unselected objects.
 - Define host-neutral input, options, output, and validation contracts as needed by the layouts.
-- Support the active diagram, selected objects, nested containers, and atomic undo/redo.
+- Support the active diagram, selected objects, nested containers, and one undoable host operation.
 - Surface invalid input, stale snapshots, unsupported objects, and application failures.
 
 ### Non-goals
 
 - Exchange-format XML import/export or a command-line interface.
 - Publishing a release.
+- Repairing host command history or guaranteeing recovery after host exceptions, as defined by
+  [ADR 0005](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md).
 
 ## 3. Epic
 
@@ -48,8 +50,8 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   - Given a successful layout, When I undo once, Then all affected bounds and connection geometry
     return to their prior values.
   - Given an undone layout, When I redo once, Then all layout changes are restored.
-  - Given an invalid result or a changed diagram snapshot, When layout is applied, Then an error is
-    reported and no partial change is left behind.
+  - Given an invalid result or a changed diagram snapshot detected before execution, When layout is
+    requested, Then an error is reported and no diagram change is applied.
 - As a diagram author, I want nested objects handled correctly.
   - Given nested visual instances, When layout succeeds, Then containment is preserved and any
     needed container resizing is part of the same undoable operation.
@@ -102,6 +104,9 @@ An Archi user can apply a validated diagram layout without changing semantic mod
   foreign visual instances and other unsupported selections are rejected.
 - One dialog selects layered, tree, grid, single-center star, or clusters, a direction, and finite
   positive spacing. It does not offer a routing control.
+- All plugin-owned undoable actions follow the
+  [shared undo and host-failure contract](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md).
+  Normal successful undo/redo is required; recovery after host exceptions is not.
 
 ## 6. Domain and Module Impact
 
@@ -117,8 +122,8 @@ An Archi user can apply a validated diagram layout without changing semantic mod
 - Diagram mapping and coordinates: map visual instances and nested local coordinates without moving
   descendants twice.
 - Undo/redo behavior: apply bounds, container resizing, and applicable routing as one host command.
-- Error handling: reject invalid or stale input and expose actionable errors without partial
-  changes.
+- Error handling: reject invalid or stale input before writing. Propagate application failures and
+  expose actionable errors without claiming success or guaranteed recovery after a host exception.
 - Verified against Archi 5.12.1 source: `IDiagramModelEditor` exposes the model and GEF viewer;
   `SetConstraintObjectCommand` sets object bounds; the editor exposes its GEF `CommandStack`. Archi
   stores child bounds relative to their container. The supported nested selection retains those
@@ -155,3 +160,12 @@ An Archi user can apply a validated diagram layout without changing semantic mod
 - 🔴 **Q-02** — How should boundary connections and stationary obstacles be routed in a future
   layout? The initial slice rejects unsafe cases; define the expanded behavior before enabling it.
   - Status: **Open**
+
+## Review Record
+
+- Date: 2027-01-02
+- Reviewer: Copilot
+- Scope: Shared undo and host-failure contract only.
+- Baseline: Commit `c486b3680cc2f49e4484251240ceacdb9601b2aa` plus this dated contract revision.
+- Outcome: User approved ADR 0005 and the documentation alignment. No host recovery is required.
+  Independent full-feature review blockers, plan approvals, and In Progress status are unchanged.

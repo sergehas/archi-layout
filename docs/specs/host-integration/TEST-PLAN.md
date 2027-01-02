@@ -8,6 +8,17 @@
 - Reviewed baseline: full #9 spec baseline `20a82d7d44572a26c9fc2a565f68aa966e5d2d00`
 - Baseline snapshot: clean tracked commit `20a82d7d44572a26c9fc2a565f68aa966e5d2d00`
 
+## Current contract baseline
+
+- On 2027-01-02 the user approved the
+  [ADR 0005 contract](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md)
+  and documentation-only alignment of SPEC.md, this plan, and IMPLEMENT.md.
+- Baseline: commit `c486b3680cc2f49e4484251240ceacdb9601b2aa` plus the dated SPEC.md contract
+  revision: pre-write rejection leaves the diagram unchanged; normal undo/redo remains required;
+  host failure recovery and history reconstruction are not acceptance obligations.
+- Affected historical plan baselines are stale for this contract. Full-feature approval remains
+  Pending; this scoped approval does not resolve geometry, routing, or installed-host gaps.
+
 ## Baseline evidence
 
 - The documented Windows Java 21 isolated verification at commit
@@ -38,7 +49,7 @@ The following AC-HI IDs are plan-local labels for the unnumbered acceptance crit
 | AC-HI-03 | Empty selection lays out the diagram objects and leaves no separate scope outside that diagram.                        | Direct command test: `LayeredDiagramLayoutTest.java:33-68` passes `List.of()` for all four directions and verifies both objects move with undo/redo. Active-editor routing: `LayeredLayoutHandler.java:181-191,225-230` | Full verification; independently add or run a manual active-editor/other-diagram isolation check   | Direct empty-selection command behavior is evidenced. Active-editor routing and isolation from other diagrams are not established by this test. |
 | AC-HI-04 | Successful layout is undone once, restoring affected bounds and connection geometry.                                   | OSGi GEF command tests: `LayeredDiagramLayoutTest.java:57-62,578-605`; handler test `250-282`                                                                                                                           | Full verification; repeat undo in installed Windows host                                           | OSGi evidence passes. Windows report establishes general one-command undo, not every route/nesting case.                                        |
 | AC-HI-05 | An undone layout is redone once and all layout changes return.                                                         | OSGi GEF command tests: `LayeredDiagramLayoutTest.java:602-610`; handler test `250-282`                                                                                                                                 | Full verification; repeat redo in installed Windows host                                           | OSGi evidence passes; Windows report establishes general redo, not every case.                                                                  |
-| AC-HI-06 | Invalid result or stale snapshot reports an error and leaves no partial change.                                        | OSGi stale/rollback tests: `LayeredDiagramLayoutTest.java:845-889`; handler tests `1023-1063,1364-1378`                                                                                                                 | Full verification; no extra host-only test is mapped until stale-result scope is approved          | Evidenced by OSGi snapshot and rollback tests; installed-host partial-change checks remain open.                                                |
+| AC-HI-06 | Invalid result or stale snapshot detected before execution reports an error and leaves the diagram unchanged.          | OSGi validation/stale tests: `LayeredDiagramLayoutTest.java:70-82,817-889`; handler tests `1023-1039`                                                                                                                   | Full verification; reject before writes and compare the unchanged diagram                          | Existing OSGi tests cover pre-write rejection. Compensation tests are stronger implementation evidence, not required host recovery.             |
 | AC-HI-07 | Successful nested layout preserves containment and moves needed container geometry in one operation.                   | Selected-subtree tests: `LayeredLayoutHandlerTest.java:145-202,1044-1063`; implementation `LayeredDiagramLayout.java:585-620`                                                                                           | Full verification                                                                                  | Evidenced only for the explicitly bounded selected-container subset; general resize behavior is incomplete.                                     |
 | AC-HI-08 | Automatic container dimension remains `-1` as children move.                                                           | OSGi automatic-size tests: `LayeredLayoutHandlerTest.java:173-202,943-957`; implementation `LayeredDiagramLayout.java:585-620`                                                                                          | Full verification                                                                                  | Evidenced by OSGi measurement tests; installed-host growth/shrink rendering is unverified.                                                      |
 | AC-HI-09 | Explicit container dimension never becomes smaller.                                                                    | Current implementation preserves existing explicit bounds; general container resize is not implemented.                                                                                                                 | Remaining host/nesting check depends on #7; no passing host check currently establishes this rule  | Gap/blocked: container resizing remains in the host spec and implementation depends on #7.                                                      |
@@ -53,7 +64,7 @@ The following AC-HI IDs are plan-local labels for the unnumbered acceptance crit
 | BR-HI-01 Visual instances identify nodes, not semantic elements                                            | Visual-instance mapping: `ArchiGraphAdapterTest.java:39-51`. Shared semantic-element preservation: `LayeredDiagramLayoutTest.java:388-409`. `ArchiGraphAdapter.java:17-20`; `LayeredDiagramLayout.java:158-188`               | Evidenced for mapping one visual ID and preserving two appearances of one semantic element; installed-host repeated-appearance check not mapped.                                                                                           |
 | BR-HI-02 Selection scope and semantic relationships                                                        | Empty/selection scope: `LayeredDiagramLayoutTest.java:33-68`; active-editor guard: `LayeredLayoutHandler.java:181-191,225-230`. Shared semantic-element references remain unchanged: `LayeredDiagramLayoutTest.java:388-409`. | Direct command and semantic-reference preservation are evidenced. Active-editor routing and isolation from other diagrams are not established. No installed-host semantic-model diff or complete relationship-preservation diff is mapped. |
 | BR-HI-03 Finite dimensions, valid coordinates, duplicate IDs, invalid endpoints                            | Validation tests: `LayeredDiagramLayout.java:158-188,200-230,620-645`; graph tests in `layout-tests/src/test/java/org/archilayout/tests/GraphTest.java`                                                                       | Evidenced unit/OSGi; host edge-endpoint combinations remain in host scope.                                                                                                                                                                 |
-| BR-HI-04 Bendpoints preserved by default; routing remains an external feature                              | Boundary/bendpoint tests: `LayeredLayoutHandlerTest.java:250-282`; routing prototype tests `287-328,459-543`                                                                                                                  | Default preservation evidenced. Optional routing and #10 history policy remain blocked.                                                                                                                                                    |
+| BR-HI-04 Bendpoints preserved by default; routing remains an external feature                              | Boundary/bendpoint tests: `LayeredLayoutHandlerTest.java:250-282`; routing prototype tests `287-328,459-543`                                                                                                                  | Default preservation evidenced. Optional routing remains dependent on #7 geometry/rendering evidence; #10 host-history recovery is not a prerequisite.                                                                                     |
 | BR-HI-05 Current slice preserves boundary and connection-to-connection data and rejects stationary overlap | Boundary tests: `LayeredLayoutHandlerTest.java:250-282,330-358`; overlap logic `LayeredDiagramLayout.java:253-281`                                                                                                            | Evidenced OSGi for boundary storage and overlap rejection; routing of such links remains blocked.                                                                                                                                          |
 | BR-HI-06 Supported nested selection conditions                                                             | Rectangular GroupFigure checks: `LayeredLayoutHandler.java:195-246`; tests `590-752,805-845`                                                                                                                                  | Evidenced for the constrained subset; labeled, image, unsafe, or other shapes remain rejected/unverified.                                                                                                                                  |
 | BR-HI-07 Selected-container subtree conditions                                                             | Bounded descendants, locks, automatic dimensions: `LayeredDiagramLayout.java:585-620`; tests `145-202,943-998,1067-1117`                                                                                                      | Evidenced OSGi; general resize and host rendering remain blocked.                                                                                                                                                                          |
@@ -106,8 +117,26 @@ Do not repeat or expand the report to claim:
   `host-integration/SPEC.md:155-157`.
 - **#7** dependency: general nesting, resizing, and routing remain blocked. Issue #7 records its
   preceding status as Reviewed; this does not establish a spec-review approval or unblock #7.
-- **#10** dependency: command-history recovery after undo/redo listener failure remains open.
+- **#10** host limitation: listener failures can lose command history; ADR 0005 accepts this
+  external limitation without requiring plugin recovery or blocking routing delivery.
 - macOS and Linux installed-host behavior remains unverified.
+
+## Shared failure checks
+
+Verify normal one-command undo/redo and pre-write rejection through the shared host integration.
+Application errors must be reported without success-shaped recovery claims. Existing listener and
+rollback-failure fixtures characterize stronger current Java behavior; they remain unchanged but are
+not requirements to restore diagram state or GEF history after a host exception. Later undo/redo
+errors use the applicable host mechanism; installed-host error presentation is not established by
+detached OSGi fixtures.
+
+## Documentation-alignment verification: 2027-01-02
+
+- `mvn -B -ntp spotless:apply` — Passed.
+- `bash .\scripts\verify-archi.sh` — Passed on Windows with Java 21: 38 pure-layout and 97 OSGi
+  tests, no failures, errors, or skips; all per-file branch and method coverage gates passed.
+- Contract/link/status audit and `git diff --check` — Passed. Java and tests remain unchanged; no
+  feature status transition or installed-host failure-recovery verification is claimed.
 
 ## Lifecycle handoffs
 
@@ -116,5 +145,5 @@ Do not repeat or expand the report to claim:
 - `test-planner`: approve this plan after baselining every criterion and material rule.
 - `implementation-plan`: preserve Pending approval status for the remaining-scope approach.
 - `#7`: retain Blocked until safe nesting and routing policies and evidence are resolved.
-- `#10`: keep routing handoff blocked until safe undo/redo history recovery is tested in the actual
-  editor command stack and, where feasible, the installed host.
+- `#10`: document the accepted host limitation; do not require history repair for the routing
+  handoff. Keep independent #7 geometry and rendering checks.

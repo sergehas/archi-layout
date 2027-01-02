@@ -8,6 +8,14 @@
 
 ## Baseline snapshot
 
+- Current contract baseline: commit `c486b3680cc2f49e4484251240ceacdb9601b2aa` plus the 2027-01-02
+  SPEC.md revision and
+  [ADR 0005](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md).
+- The user approved this documentation-only contract alignment on 2027-01-02. Affected historical
+  baselines are stale for the contract; full-feature approval remains Pending.
+- Preserve Java and tests. Existing compensation is optional stronger behavior, not a delivery
+  obligation. The older baseline and results below are historical evidence.
+
 - Repository commit: `20a82d7d44572a26c9fc2a565f68aa966e5d2d00`.
 - The snapshot is the clean tracked host-integration specification and implementation at that
   commit.
@@ -60,13 +68,13 @@ The current host slice remains narrower than the full host-integration specifica
 
 ## Delivery slices
 
-| Slice                           | Spec coverage                                                           | Existing implementation/evidence                                            | Remaining handoff                                                                |
-| ------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Selection and dialog            | Plan-local AC-HI-01 to AC-HI-03; BR-HI-09 to BR-HI-10                   | `LayeredLayoutHandler.java:181-207,277-339`; existing handler tests         | Spec review; verify any host-only gap in installed Windows scope                 |
-| Graph and geometry validation   | Plan-local AC-HI-04, AC-HI-06, AC-HI-07, AC-HI-10; BR-HI-01 to BR-HI-05 | `ArchiGraphAdapter.java:17-20`; `LayeredDiagramLayout.java:125-290,585-620` | Test-plan approval; retain unresolved routing/resize exclusions                  |
-| Atomic application and rollback | Plan-local AC-HI-04 to AC-HI-06; BR-HI-07 to BR-HI-08                   | `LayeredDiagramLayout.java:292-448`; GEF snapshot tests                     | Document exact installed-host undo/redo scope; resolve only current feature gaps |
-| Supported nested sibling subset | Plan-local AC-HI-07 to AC-HI-11                                         | `LayeredLayoutHandler.java:195-246`; nested handler tests                   | Keep #7 blocked; do not report general nesting as implemented                    |
-| OSGi/host registration          | BR-HI-10 and integration impact                                         | Singleton manifest, plugin extension declarations, contribution test        | Spec review; repeatable installed-host menu evidence remains a separate gap      |
+| Slice                           | Spec coverage                                                           | Existing implementation/evidence                                            | Remaining handoff                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Selection and dialog            | Plan-local AC-HI-01 to AC-HI-03; BR-HI-09 to BR-HI-10                   | `LayeredLayoutHandler.java:181-207,277-339`; existing handler tests         | Spec review; verify any host-only gap in installed Windows scope                        |
+| Graph and geometry validation   | Plan-local AC-HI-04, AC-HI-06, AC-HI-07, AC-HI-10; BR-HI-01 to BR-HI-05 | `ArchiGraphAdapter.java:17-20`; `LayeredDiagramLayout.java:125-290,585-620` | Test-plan approval; retain unresolved routing/resize exclusions                         |
+| One undoable host operation     | Plan-local AC-HI-04 to AC-HI-06; BR-HI-07 to BR-HI-08                   | `LayeredDiagramLayout.java:292-448`; GEF snapshot tests                     | Verify normal undo/redo and pre-write rejection; do not require host-exception recovery |
+| Supported nested sibling subset | Plan-local AC-HI-07 to AC-HI-11                                         | `LayeredLayoutHandler.java:195-246`; nested handler tests                   | Keep #7 blocked; do not report general nesting as implemented                           |
+| OSGi/host registration          | BR-HI-10 and integration impact                                         | Singleton manifest, plugin extension declarations, contribution test        | Spec review; repeatable installed-host menu evidence remains a separate gap             |
 
 ## Verification and handoffs
 
@@ -74,12 +82,12 @@ The current host slice remains narrower than the full host-integration specifica
   business rule while preserving the In Progress lifecycle status.
 - `spec-review`: resolve Q-01/Q-02 and renew or record the approved review outcome. The completed
   full #9 review remains recorded as Changes required.
-- `#7` remains an external dependency for general nesting, resizing, optional routing, routing
-  undo/redo history, and boundary routing.
+- `#7` remains an external dependency for general nesting, resizing, optional routing, normal
+  routing undo/redo, and boundary routing.
 - Issue #7 records Reviewed as its preceding status; that status does not establish a spec-review
   approval or unblock #7.
-- `#10` remains a blocker for routing route recomputation until safe command-history recovery and
-  reporting are resolved.
+- `#10` documents an accepted host-history limitation under ADR 0005; it does not block route
+  recomputation. No history reconstruction or compensating transaction is required.
 - The test plan maps existing OSGi evidence, existing Windows installed-host evidence, and specific
   gaps. It does not infer evidence beyond the documented scope.
 

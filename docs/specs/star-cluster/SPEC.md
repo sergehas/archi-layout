@@ -1,8 +1,8 @@
 ---
 Status: In Progress
 Owner: project contributors
-Last updated: 2027-01-01
-Related ADRs: 0001, 0002, 0004
+Last updated: 2027-01-02
+Related ADRs: 0001, 0002, 0004, 0005
 ---
 
 # Feature: Star and cluster layouts
@@ -29,6 +29,8 @@ and undo contracts.
 
 - Changing semantic model elements, connections, or their direction.
 - Requiring users to manually select a center.
+- Repairing host command history or guaranteeing recovery after host exceptions
+  ([ADR 0005](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md)).
 
 ## 3. Epic
 
@@ -54,8 +56,8 @@ A diagram author can highlight highly connected visual instances and their surro
     cardinal side of the selected center's rectangle center and remaining positions follow a
     deterministic order. For an empty input or a star or cluster containing only its center, radial
     direction does not apply because there is no non-center position.
-  - Given invalid graph input, When layout is requested, Then an actionable error is reported and no
-    diagram changes are applied.
+  - Given invalid graph input, When layout is requested, Then it is rejected before writing, an
+    actionable error is reported, and no diagram changes are applied.
   - Given an empty input graph, When either pure layout is computed, Then no positions are returned.
 
 ## 5. Business Rules
@@ -69,8 +71,11 @@ A diagram author can highlight highly connected visual instances and their surro
 - Use visual rectangle centers for radial geometry, with the selected center's rectangle center as
   the radial origin. Direction controls the starting cardinal side of the radial ordering; visual
   instances retain their original dimensions and orientation.
-- Positive spacing, nonoverlap, nested coordinates, optional routing, and atomic undo follow the
-  shared layout contracts.
+- Positive spacing, nonoverlap, nested coordinates, optional routing, and one undoable host
+  operation follow the shared layout contracts.
+- All plugin-owned commands follow the
+  [shared undo and host-failure contract](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md).
+  Normal successful undo/redo is required; host recovery is not.
 
 ## 6. Domain and Module Impact
 
@@ -84,14 +89,16 @@ A diagram author can highlight highly connected visual instances and their surro
 - Editor or selection behavior: use the shared selection-or-active-diagram policy.
 - Diagram mapping and coordinates: use stable visual-instance IDs and parent-local coordinates.
 - Undo/redo behavior: node, container, and optional route changes form one operation.
-- Error handling: reject invalid or unsupported input before changing the diagram.
+- Error handling: reject invalid or unsupported input before changing the diagram. Propagate host
+  failures and report them through the applicable plugin or host mechanism.
 
 ## 8. Test Strategy
 
 - Unit or pure layout tests: center selection, deterministic ties, components, disconnected nodes,
   unequal sizes, nonoverlap, all directions, cycles, and invalid graphs.
 - Adapter tests: visual-instance identity and nested coordinates.
-- OSGi or host integration tests: apply both modes with both route settings, then undo and redo.
+- OSGi or host integration tests: apply both modes with both route settings, then undo and redo. Use
+  the shared integration checks for host-failure reporting, not algorithm-specific recovery tests.
 - Coverage: 90% branch and method coverage per Java source file.
 
 ## 9. Risks
@@ -106,3 +113,13 @@ A diagram author can highlight highly connected visual instances and their surro
   unnecessary dependencies?
   - Status: **Resolved** — Use a host-independent radial arrangement with conservative size-aware
     separation, as allowed by [ADR 0004](../../adr/0004-use-specialized-layouts-alongside-elk.md).
+
+## Review Record
+
+- Date: 2027-01-02
+- Reviewer: Copilot
+- Scope: Shared undo and host-failure contract only.
+- Baseline: Commit `c486b3680cc2f49e4484251240ceacdb9601b2aa` plus this dated contract revision.
+- Outcome: User approved ADR 0005 and documentation alignment. Affected historical plan baselines
+  are stale for this contract; full-feature review and approvals remain pending. Geometry, routing,
+  algorithm requirements, and In Progress status are unchanged.

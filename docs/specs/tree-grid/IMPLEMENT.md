@@ -5,11 +5,21 @@
 - Reviewed baseline: **Pending**. The
   [2027-01-01 renewed review](https://github.com/sergehas/archi-layout/issues/6#issuecomment-8278292980)
   has unresolved #7 policy blockers; it is not a successful review.
-- Current spec snapshot: committed baseline `20a82d7d44572a26c9fc2a565f68aa966e5d2d00` plus the
+- Historical spec snapshot: committed baseline `20a82d7d44572a26c9fc2a565f68aa966e5d2d00` plus the
   2027-01-01 uncommitted section 5 clarification: “Count self-loops in incoming degree when
   selecting roots.” The existing rule still ignores self-loops and repeated edges when choosing
   forest parents and preserves all connections. Other scope is unchanged.
 - Approval: **Pending**; approver, date, and scope have not been recorded.
+
+## Current contract baseline
+
+- The user approved
+  [ADR 0005](../../adr/0005-delegate-undo-history-and-host-failure-recovery-to-archi.md) and the
+  documentation-only alignment on 2027-01-02.
+- Baseline: commit `c486b3680cc2f49e4484251240ceacdb9601b2aa` plus the dated SPEC.md contract
+  revision. Affected historical baselines are stale; full-feature approval remains Pending.
+- Preserve Java and tests. Normal undo/redo, pre-write rejection, and honest reporting remain
+  required; no compensating transaction or host-history recovery is required.
 
 ## Technical approach
 
@@ -35,13 +45,13 @@
 
 ## Delivery slices
 
-| Slice                      | Spec criteria                                                                                                                     | Modules and changes                                                                                                                                                                                                 | Dependencies                                                                           | Verification handoff                                                                                              |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Review and plans           | All section 4 criteria and section 5 rules                                                                                        | Review the current spec and this remaining-scope approach; update both plans and obtain approvals.                                                                                                                  | Review outcome and current baselines required before affected work.                    | Confirm scenario coverage and approvals in `TEST-PLAN.md`; do not change status merely by planning.               |
-| Forest and grid gaps       | Tree direction, complex and disconnected graphs, self-loop root indegree; grid size, determinism, directions, errors, empty input | Correct the self-loop indegree mismatch in `layout-elk`; extend `layout-tests` for that regression and where existing checks do not prove BFS parents, component bounds, repeatability, or complete error behavior. | Approved review and plans.                                                             | Run focused pure checks and record exact assertions and results, including the root-selection regression.         |
-| Flat host contract         | Both modes, visual identity, selection, original connections, errors, undo/redo                                                   | Verify `layout-archi` and `layout-archi-tests` for each mode, including loops, parallel and boundary links, invalid inputs, stale snapshots, and unchanged unrelated geometry.                                      | Approved plans; #5 and #9 integration.                                                 | Record OSGi checks and installed-host mode-specific results separately.                                           |
-| Shared nesting and routing | Eligible siblings, parent-local coordinates, resizing, routing off/on, atomic undo/redo                                           | Integrate and verify the accepted #7 behavior for both modes; do not broaden the currently safe subset before geometry and routing policies are verified.                                                           | #7 blocker and #10 history-recovery policy resolved; approved shared design and plans. | Run #7 checks for each mode, including container dimensions, affected and unaffected links, failure and rollback. |
-| Completion                 | Every section 4 criterion and applicable section 5–8 contract                                                                     | Record evidence and remaining limitations; apply the user's existing authorization for an eligible In Progress → Done transition and linked issue update/closure only when prerequisites are met.                   | All required checks pass, including installed host; dependencies resolved.             | Full verification and coverage gate; synchronize lifecycle and issue records only when eligible.                  |
+| Slice                      | Spec criteria                                                                                                                     | Modules and changes                                                                                                                                                                                                 | Dependencies                                                                                     | Verification handoff                                                                                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Review and plans           | All section 4 criteria and section 5 rules                                                                                        | Review the current spec and this remaining-scope approach; update both plans and obtain approvals.                                                                                                                  | Review outcome and current baselines required before affected work.                              | Confirm scenario coverage and approvals in `TEST-PLAN.md`; do not change status merely by planning.                           |
+| Forest and grid gaps       | Tree direction, complex and disconnected graphs, self-loop root indegree; grid size, determinism, directions, errors, empty input | Correct the self-loop indegree mismatch in `layout-elk`; extend `layout-tests` for that regression and where existing checks do not prove BFS parents, component bounds, repeatability, or complete error behavior. | Approved review and plans.                                                                       | Run focused pure checks and record exact assertions and results, including the root-selection regression.                     |
+| Flat host contract         | Both modes, visual identity, selection, original connections, errors, undo/redo                                                   | Verify `layout-archi` and `layout-archi-tests` for each mode, including loops, parallel and boundary links, invalid inputs, stale snapshots, and unchanged unrelated geometry.                                      | Approved plans; #5 and #9 integration.                                                           | Record OSGi checks and installed-host mode-specific results separately.                                                       |
+| Shared nesting and routing | Eligible siblings, parent-local coordinates, resizing, routing off/on, one undoable host operation                                | Integrate and verify accepted #7 behavior for both modes without broadening the safe subset before geometry and rendering are verified.                                                                             | #7 geometry/rendering blockers resolved; approved shared design and plans. No #10 recovery gate. | Run #7 geometry and normal undo/redo checks for each mode; use shared host error reporting rather than recovery requirements. |
+| Completion                 | Every section 4 criterion and applicable section 5–8 contract                                                                     | Record evidence and remaining limitations; apply the user's existing authorization for an eligible In Progress → Done transition and linked issue update/closure only when prerequisites are met.                   | All required checks pass, including installed host; dependencies resolved.                       | Full verification and coverage gate; synchronize lifecycle and issue records only when eligible.                              |
 
 ## Open decisions
 
@@ -49,7 +59,8 @@
   resolving the renewed review blockers, then approve current implementation and test plans with
   approver, date, scope, and baselines.
 - 🔴 High — General nesting and routing — #7 owners: resolve safe container geometry, routing
-  policies, and #10 undo/redo history recovery; verify before exposing the capability.
+  policies, and rendering; verify before exposing the capability. #10 documents an accepted host
+  limitation, not a requirement to reconstruct history.
 - 🔴 High — Tree root selection — project contributors: count self-loops in incoming degree and add
   the distinguishing forest regression described in the test plan.
 - 🟡 Medium — Installed-host scope — project contributors: record modes, directions, selection,
